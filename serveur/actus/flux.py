@@ -1,0 +1,155 @@
+"""Téléchargement et lecture des flux RSS / Atom, et du texte des articles."""
+from __future__ import annotations
+
+import hashlib
+import re
+import urllib.request
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+
+from .config import Source
+
+ATOM = "{http://www.w3.org/2005/Atom}"
+CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+TAILLE_MAX = 2 * 1024 * 1024
+USER_AGENT = "PageCentrale/1.0 (lecteur RSS personnel)"
+
+
+@dataclass
+class Article:
+    id: str
+    onglet: str
+    source: str
+    titre: str
+    lien: str
+    date: datetime
+    extrait: str
+
+
+def telecharger(url: str, timeout: int = 20) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = r.read(TAILLE_MAX + 1)
+    if len(data) > TAILLE_MAX:
+        raise ValueError("fichier trop gros (plus de 2 Mo)")
+    return data
+
+
+class _Texte(HTMLParser):
+    """Récupère le texte. Si `seulement_p`, garde seulement les <p> hors menus/scripts."""
+    IGNORES = {"script", "style", "nav", "footer", "header", "aside", "form", "noscript"}
+
+    def __init__(self, seulement_p: bool):
+        super().__init__(convert_charrefs=True)
+        self.seulement_p = seulement_p
+        self.ignore = 0
+        self.dans_p = 0
+        self.morceaux: list[str] = []
+        self.paragraphes: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.IGNORES:
+            self.ignore += 1
+        elif tag == "p":
+            self.dans_p += 1
+
+    def handle_endtag(self, tag):
+        if tag in self.IGNORES and self.ignore:
+            self.ignore -= 1
+        elif tag == "p" and self.dans_p:
+            self.dans_p -= 1
+            if self.seulement_p and not self.dans_p:
+                self._fin_paragraphe()
+
+    def handle_data(self, data):
+        if self.ignore:
+            return
+        if self.seulement_p and not self.dans_p:
+            return
+        self.morceaux.append(data)
+
+    def _fin_paragraphe(self):
+        t = _espaces("".join(self.morceaux))
+        if t:
+            self.paragraphes.append(t)
+        self.morceaux = []
+
+
+def _espaces(t: str) -> str:
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def texte_brut(html: str) -> str:
+    p = _Texte(seulement_p=False)
+    p.feed(html)
+    p.close()
+    return _espaces("".join(p.morceaux))
+
+
+def couper(t: str, n: int) -> str:
+    if len(t) <= n:
+        return t
+    coupe = t[: n - 1].rsplit(" ", 1)[0]
+    return coupe + "…"
+
+
+def texte_article(html: bytes, max_car: int = 8000) -> str:
+    p = _Texte(seulement_p=True)
+    p.feed(html.decode("utf-8", errors="replace"))
+    p.close()
+    return "\n".join(p.paragraphes)[:max_car]
+
+
+def _date(texte: str | None) -> datetime:
+    if texte:
+        texte = texte.strip()
+        for lire in (parsedate_to_datetime, lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))):
+            try:
+                d = lire(texte)
+                if d.tzinfo is None:
+                    d = d.replace(tzinfo=timezone.utc)
+                return d.astimezone(timezone.utc)
+            except (TypeError, ValueError, IndexError):
+                pass
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def _txt(el, chemin) -> str:
+    x = el.find(chemin)
+    return (x.text or "").strip() if x is not None and x.text else ""
+
+
+def analyser_flux(xml: bytes, source: Source) -> list[Article]:
+    try:
+        racine = ET.fromstring(xml)
+    except ET.ParseError as e:
+        raise ValueError(f"flux illisible : {e}") from None
+    articles = []
+    if racine.tag == f"{ATOM}feed":
+        for e in racine.iter(f"{ATOM}entry"):
+            lien = ""
+            for l in e.findall(f"{ATOM}link"):
+                if l.get("rel", "alternate") == "alternate" and l.get("href"):
+                    lien = l.get("href")
+                    break
+            resume = _txt(e, f"{ATOM}summary") or _txt(e, f"{ATOM}content")
+            articles.append((_txt(e, f"{ATOM}title"), lien,
+                             _txt(e, f"{ATOM}updated") or _txt(e, f"{ATOM}published"), resume))
+    else:
+        for it in racine.iter("item"):
+            resume = _txt(it, "description") or _txt(it, CONTENT)
+            articles.append((_txt(it, "title"), _txt(it, "link"), _txt(it, "pubDate"), resume))
+
+    resultat = []
+    for titre, lien, date, resume in articles:
+        titre = texte_brut(titre)
+        if not lien.startswith(("http://", "https://")) or not titre:
+            continue
+        resultat.append(Article(
+            id=hashlib.sha1(lien.encode()).hexdigest(),
+            onglet=source.onglet, source=source.nom, titre=titre, lien=lien,
+            date=_date(date), extrait=couper(texte_brut(resume), 300)))
+    return resultat

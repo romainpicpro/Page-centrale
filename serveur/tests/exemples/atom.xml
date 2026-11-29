@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Exemple Atom</title>
+  <entry>
+    <title>La BCE baisse ses taux</title>
+    <link rel="alternate" href="https://exemple.fr/bce"/>
+    <updated>2026-11-29T18:30:00+01:00</updated>
+    <summary>Résumé &lt;i&gt;court&lt;/i&gt;</summary>
+  </entry>
+</feed>

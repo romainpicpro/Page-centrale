@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+<title>Exemple</title>
+<item>
+  <title>Faille critique dans FortiOS</title>
+  <link>https://exemple.fr/fortios</link>
+  <pubDate>Sun, 29 Nov 2026 20:00:00 +0100</pubDate>
+  <description><![CDATA[<p>Bonjour <b>toi</b></p>]]></description>
+</item>
+<item>
+  <title>Sans date</title>
+  <link>https://exemple.fr/sans-date</link>
+</item>
+</channel>
+</rss>
