@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Programme des condensés de la page centrale.
+
+    python3 centrale.py --une-fois         récupère les actus et écrit les condensés (lancé toutes les heures)
+    python3 centrale.py --verifier         vérifie que tout est bien réglé
+    python3 centrale.py --tester-sources   teste chaque flux RSS de sources.toml
+"""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from actus.config import (CleManquante, ConfigInvalide, charger_reglages, charger_sources, lire_cle)
+from actus.flux import Article, analyser_flux, telecharger
+from actus.ia import QuotaAtteint, ReponseInvalide, creer_resumeur
+from actus.pipeline import executer
+
+ICI = Path(__file__).resolve().parent
+
+
+def ok(t):
+    print(f"OK        {t}", flush=True)
+
+
+def probleme(t, quoi_faire=""):
+    print(f"PROBLÈME  {t}" + (f"\n          → {quoi_faire}" if quoi_faire else ""), flush=True)
+
+
+def une_fois() -> int:
+    try:
+        reglages = charger_reglages(ICI / "reglages.toml")
+        sources = charger_sources(ICI / "sources.toml")
+    except ConfigInvalide as e:
+        probleme(str(e))
+        return 1
+    try:
+        resumeur = creer_resumeur(reglages, lire_cle(ICI / "cle.env", reglages.fournisseur))
+    except CleManquante as e:
+        probleme(f"{e} Les actus s'affichent quand même, sans condensé.",
+                 "relance : sudo ./installation/installer.sh")
+        resumeur = None
+
+    reglages.archive.parent.mkdir(parents=True, exist_ok=True)
+    with open(reglages.archive.parent / ".verrou", "w") as verrou:
+        try:
+            fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Un passage est déjà en cours, rien à faire.", flush=True)
+            return 0
+        b = executer(reglages, sources, resumeur, datetime.now(timezone.utc).replace(microsecond=0))
+
+    for e in b.erreurs:
+        print(f"  ! {e}", flush=True)
+    print(f"Terminé : {b.nouvelles} nouvelles actus, {b.resumees} condensés écrits, "
+          f"{b.en_attente} en attente de condensé.", flush=True)
+    if b.quota_atteint:
+        print("Quota gratuit de l'IA atteint : arrêt des condensés pour ce passage, "
+              "on reprend à la prochaine heure.", flush=True)
+    return 0
+
+
+def tester_sources() -> int:
+    try:
+        sources = charger_sources(ICI / "sources.toml")
+    except ConfigInvalide as e:
+        probleme(str(e))
+        return 1
+    rate = 0
+    for s in sources:
+        try:
+            n = len(analyser_flux(telecharger(s.url), s))
+            (ok if n else probleme)(f"{s.nom} : {n} articles  ({s.url})")
+            rate += not n
+        except Exception as e:
+            probleme(f"{s.nom} : {e}  ({s.url})", "adresse à changer dans sources.toml")
+            rate += 1
+    return 1 if rate else 0
+
+
+def verifier() -> int:
+    soucis = 0
+    try:
+        reglages = charger_reglages(ICI / "reglages.toml")
+        ok(f"reglages.toml lu : IA = {reglages.fournisseur}, modèle = {reglages.modele}")
+        n = len(charger_sources(ICI / "sources.toml"))
+        ok(f"sources.toml lu : {n} sources")
+    except ConfigInvalide as e:
+        probleme(str(e))
+        return 1
+
+    cle_env = ICI / "cle.env"
+    try:
+        cle = lire_cle(cle_env, reglages.fournisseur)
+        if cle_env.stat().st_mode & 0o077:
+            probleme("cle.env est lisible par d'autres utilisateurs", f"chmod 600 {cle_env}")
+            soucis += 1
+        else:
+            ok("clé de l'IA présente et protégée")
+        test = Article("test", "tech", "Test", "Mise à jour de sécurité pour OpenSSH", "https://exemple.fr",
+                       datetime.now(timezone.utc), "OpenSSH publie un correctif pour une faille.")
+        try:
+            creer_resumeur(reglages, cle)(test, test.extrait)
+            ok("l'IA répond et écrit un condensé correct")
+        except QuotaAtteint:
+            ok("la clé marche, mais le quota gratuit est atteint pour le moment (ça repartira)")
+        except ReponseInvalide as e:
+            soucis += 1
+            if "404" in str(e):
+                probleme(f"le modèle « {reglages.modele} » n'existe pas (ou plus)",
+                         "change la ligne modele dans reglages.toml (voir GUIDE.md)")
+            elif any(c in str(e) for c in ("400", "401", "403")):
+                probleme(f"la clé est refusée : {e}", "recrée une clé et relance l'installeur")
+            else:
+                probleme(f"l'IA ne répond pas : {e}", "vérifie la connexion Internet du serveur")
+    except CleManquante as e:
+        probleme(str(e), "relance : sudo ./installation/installer.sh")
+        soucis += 1
+
+    sortie = reglages.sortie
+    if not sortie.parent.exists():
+        probleme(f"le dossier {sortie.parent} n'existe pas", "relance : sudo ./installation/installer.sh")
+        soucis += 1
+    else:
+        try:
+            genere = json.loads(sortie.read_text())["genere_le"]
+            age = datetime.now(timezone.utc) - datetime.fromisoformat(genere)
+            minutes = int(age.total_seconds() // 60)
+            if minutes <= 120:
+                ok(f"actus.json mis à jour il y a {minutes} min")
+            else:
+                probleme(f"actus.json n'a pas été mis à jour depuis {minutes // 60} h",
+                         "regarde : journalctl -u centrale-actus -n 50")
+                soucis += 1
+        except (FileNotFoundError, KeyError, ValueError):
+            probleme("actus.json n'existe pas encore", "lance : python3 ~/centrale/centrale.py --une-fois")
+            soucis += 1
+    print("\nTout est bon." if not soucis else f"\n{soucis} problème(s) à régler.", flush=True)
+    return 1 if soucis else 0
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Programme des condensés de la page centrale.")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--une-fois", action="store_true", help="un passage complet (utilisé toutes les heures)")
+    g.add_argument("--verifier", action="store_true", help="vérifie les réglages, la clé et la dernière mise à jour")
+    g.add_argument("--tester-sources", action="store_true", help="teste chaque flux de sources.toml")
+    a = p.parse_args()
+    if a.une_fois:
+        return une_fois()
+    if a.verifier:
+        return verifier()
+    return tester_sources()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
