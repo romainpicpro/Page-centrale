@@ -1,0 +1,20 @@
+# ─────────────────────────────────────────────────────────────
+#  RÉGLAGES DU PROGRAMME DES CONDENSÉS
+# ─────────────────────────────────────────────────────────────
+
+# Quelle IA écrit les condensés : "gemini" ou "claude".
+# Pour changer, modifie ces DEUX lignes, et mets la bonne clé dans cle.env
+# (GEMINI_API_KEY=… pour gemini, ANTHROPIC_API_KEY=… pour claude).
+#   Gemini gratuit :   fournisseur = "gemini"   modele = "gemini-2.5-flash-lite"
+#   Claude (payant) :  fournisseur = "claude"   modele = "claude-haiku-5-5"
+fournisseur = "gemini"
+modele = "gemini-2.5-flash-lite"
+
+# Garde-fous (pas besoin d'y toucher)
+max_par_source = 10        # articles au maximum par source et par heure
+jours_conservation = 14    # les actus plus vieilles disparaissent
+max_essais = 3             # si l'IA rate un condensé, on réessaie 3 fois maximum
+
+# Où le programme range ses fichiers
+sortie = "/var/www/html/centrale/data/actus.json"     # lu par la page (public)
+archive = "/home/romain/centrale/donnees/archive.json" # mémoire du programme (privé)

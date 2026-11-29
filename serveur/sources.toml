@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────
+#  LES SOURCES D'ACTUS
+# ─────────────────────────────────────────────────────────────
+#  Pour AJOUTER une source : copie un bloc [[source]] en entier,
+#  colle-le en bas et change le nom, l'onglet et l'adresse du flux RSS.
+#  Pour RETIRER une source : supprime son bloc (les 4 lignes).
+#
+#  onglet = "tech"    → onglet Tech / BTS
+#  onglet = "invest"  → onglet Investissement
+#  onglet = "sport"   → onglet Sport
+#
+#  Après une modification, vérifie avec :
+#      python3 ~/centrale/centrale.py --tester-sources
+# ─────────────────────────────────────────────────────────────
+
+# ── Tech / BTS ──
+[[source]]
+nom = "CERT-FR"
+onglet = "tech"
+url = "https://www.cert.ssi.gouv.fr/alerte/feed/"
+
+[[source]]
+nom = "CERT-FR"
+onglet = "tech"
+url = "https://www.cert.ssi.gouv.fr/actualite/feed/"
+
+[[source]]
+nom = "Le Monde Informatique"
+onglet = "tech"
+url = "https://www.lemondeinformatique.fr/flux-rss/thematique/toutes-les-actualites/rss.xml"
+
+[[source]]
+nom = "IT-Connect"
+onglet = "tech"
+url = "https://www.it-connect.fr/feed/"
+
+# ── Investissement ──
+[[source]]
+nom = "Les Échos"
+onglet = "invest"
+url = "https://syndication.lesechos.fr/rss/rss_finance-marches.xml"
+
+[[source]]
+nom = "MoneyVox"
+onglet = "invest"
+url = "https://www.moneyvox.fr/actu/rss.xml"
+
+[[source]]
+nom = "Zonebourse"
+onglet = "invest"
+url = "https://www.zonebourse.com/rss/"
+
+# ── Sport ──
+[[source]]
+nom = "L'Équipe Foot"
+onglet = "sport"
+url = "https://dwh.lequipe.fr/api/edito/rss?path=/Football/"
+
+[[source]]
+nom = "L'Équipe Tennis"
+onglet = "sport"
+url = "https://dwh.lequipe.fr/api/edito/rss?path=/Tennis/"
