@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from actus.config import Reglages, Source
-from actus.ia import QuotaAtteint, ReponseInvalide
+from actus.ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
+from actus import pipeline
 from actus.pipeline import executer
 
 NOW = datetime(2026, 11, 29, 21, tzinfo=timezone.utc)
@@ -43,7 +44,7 @@ class Resumeur:
     def __call__(self, article, texte):
         self.appels.append(article.id)
         e = self.effets.pop(0) if self.effets else CONDENSE
-        if isinstance(e, Exception):
+        if isinstance(e, BaseException):
             raise e
         return e
 
@@ -103,6 +104,34 @@ class TestPipeline(unittest.TestCase):
         self.lancer(web, Resumeur([ReponseInvalide("x")]))
         self.lancer(web, Resumeur())
         self.assertEqual(self.sortie()["actus"][0]["condense"], CONDENSE)
+
+    def test_erreur_temporaire_n_use_pas_les_essais(self):
+        web = Web({"https://a/rss": flux("a", 3)})
+        for _ in range(5):  # 5 heures sans Internet côté IA
+            r = Resumeur([ErreurTemporaire("réseau coupé")])
+            b = self.lancer(web, r)
+            self.assertEqual(len(r.appels), 1)  # on s'arrête au premier échec
+        r = Resumeur()
+        self.lancer(web, r)
+        self.assertEqual(len(r.appels), 3)  # tout est rattrapé quand ça revient
+        self.assertTrue(all(a["condense"] for a in self.sortie()["actus"]))
+
+    def test_plafond_de_condenses_par_passage(self):
+        sources = [Source(f"S{i}", "tech", f"https://s{i}/rss") for i in range(6)]
+        web = Web({f"https://s{i}/rss": flux(f"s{i}", 10) for i in range(6)})
+        r = Resumeur()
+        b = self.lancer(web, r, sources)
+        self.assertEqual((b.nouvelles, len(r.appels)), (60, pipeline.MAX_CONDENSES_PAR_PASSAGE))
+        self.assertEqual(b.en_attente, 60 - pipeline.MAX_CONDENSES_PAR_PASSAGE)
+
+    def test_condenses_gardes_si_passage_interrompu(self):
+        class Coupure(BaseException):
+            pass
+        r = Resumeur([CONDENSE, CONDENSE, Coupure()])
+        with self.assertRaises(Coupure):
+            self.lancer(Web({"https://a/rss": flux("a", 5)}), r)
+        faits = [a for a in self.sortie()["actus"] if a["condense"]]
+        self.assertEqual((len(self.sortie()["actus"]), len(faits)), (5, 2))
 
     def test_une_source_en_panne_n_arrete_pas_les_autres(self):
         web = Web({"https://a/rss": TimeoutError("trop lent"), "https://b/rss": flux("b", 2)})

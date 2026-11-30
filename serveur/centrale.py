@@ -4,6 +4,7 @@
     python3 centrale.py --une-fois         récupère les actus et écrit les condensés (lancé toutes les heures)
     python3 centrale.py --verifier         vérifie que tout est bien réglé
     python3 centrale.py --tester-sources   teste chaque flux RSS de sources.toml
+    python3 centrale.py --lister-modeles   liste les modèles Gemini « flash-lite » disponibles avec ta clé
 """
 from __future__ import annotations
 
@@ -111,7 +112,7 @@ def verifier() -> int:
             soucis += 1
             if "404" in str(e):
                 probleme(f"le modèle « {reglages.modele} » n'existe pas (ou plus)",
-                         "change la ligne modele dans reglages.toml (voir GUIDE.md)")
+                         "python3 ~/centrale/centrale.py --lister-modeles, puis change la ligne modele de reglages.toml")
             elif any(c in str(e) for c in ("400", "401", "403")):
                 probleme(f"la clé est refusée : {e}", "recrée une clé et relance l'installeur")
             else:
@@ -142,17 +143,44 @@ def verifier() -> int:
     return 1 if soucis else 0
 
 
+def lister_modeles() -> int:
+    try:
+        cle = lire_cle(ICI / "cle.env", "gemini")
+    except CleManquante as e:
+        probleme(str(e))
+        return 1
+    import urllib.request
+    req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                                 headers={"x-goog-api-key": cle})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            modeles = json.loads(r.read()).get("models", [])
+    except Exception as e:
+        probleme(f"impossible de lister les modèles : {e}")
+        return 1
+    noms = sorted(m["name"].removeprefix("models/") for m in modeles
+                  if "generateContent" in m.get("supportedGenerationMethods", []))
+    legers = [n for n in noms if "flash-lite" in n] or noms
+    print("Modèles utilisables (mets-en un dans la ligne modele de reglages.toml) :")
+    for n in legers:
+        print(f"  {n}")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Programme des condensés de la page centrale.")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--une-fois", action="store_true", help="un passage complet (utilisé toutes les heures)")
     g.add_argument("--verifier", action="store_true", help="vérifie les réglages, la clé et la dernière mise à jour")
     g.add_argument("--tester-sources", action="store_true", help="teste chaque flux de sources.toml")
+    g.add_argument("--lister-modeles", action="store_true", help="liste les modèles Gemini disponibles")
     a = p.parse_args()
     if a.une_fois:
         return une_fois()
     if a.verifier:
         return verifier()
+    if a.lister_modeles:
+        return lister_modeles()
     return tester_sources()
 
 

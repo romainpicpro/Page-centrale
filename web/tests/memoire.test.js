@@ -52,6 +52,33 @@ test('import_fichier_invalide_ne_touche_rien', () => {
   assert.equal(lire('raccourcis', []).length, 1);
 });
 
+test('import_met_a_jour_un_element_modifie_ailleurs', () => {
+  importer(JSON.stringify(SAUVEGARDE), 'fusionner');
+  const renomme = structuredClone(SAUVEGARDE);
+  renomme.raccourcis[0].nom = 'GitHub perso';
+  renomme.finances.dates[0].date = '2026-12-15';
+  importer(JSON.stringify(renomme), 'fusionner');
+  assert.equal(lire('raccourcis', [])[0].nom, 'GitHub perso');
+  assert.equal(lire('finances', {}).dates[0].date, '2026-12-15');
+});
+
+test('import_d_un_autre_mois_decoche', () => {
+  const vieux = structuredClone(SAUVEGARDE);
+  vieux.finances.mois = '2000-01';
+  vieux.finances.taches[0].faite = true;
+  importer(JSON.stringify(vieux), 'remplacer');
+  assert.equal(lire('finances', {}).taches[0].faite, false);
+});
+
+test('import_refuse_url_javascript_et_favori_casse', () => {
+  const piege = structuredClone(SAUVEGARDE);
+  piege.raccourcis.push({ id: 'x', nom: 'X', url: 'javascript:alert(1)', groupe: 'Perso' });
+  piege.favoris = { a: null, b: { id: 'b', titre: 'ok', lien: 'https://ok.fr' } };
+  importer(JSON.stringify(piege), 'remplacer');
+  assert.equal(lire('raccourcis', []).length, 1);
+  assert.deepEqual(Object.keys(lire('favoris', {})), ['b']);
+});
+
 test('fusion_sans_doublons', () => {
   importer(JSON.stringify(SAUVEGARDE), 'fusionner');
   importer(JSON.stringify(SAUVEGARDE), 'fusionner');

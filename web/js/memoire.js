@@ -45,7 +45,7 @@ export function exporter() {
     version: 1,
     exporte_le: new Date().toISOString(),
     raccourcis: lire('raccourcis', []),
-    finances: lire('finances', { mois: '', taches: [], dates: [] }),
+    finances: lire('finances', { mois: '', taches: [], dates: [] }), // le mois est exporté avec les cases cochées
     favoris: lire('favoris', {}),
   }, null, 2);
 }
@@ -55,9 +55,41 @@ function estListeObjets(x, champs) {
     && typeof o.id === 'string' && champs.every((c) => typeof o[c] === 'string'));
 }
 
+/** Ajoute ce qui manque ; pour un même élément, la version importée gagne (renommage, nouvelle date…). */
 function fusionnerListes(actuelle, nouvelle) {
+  const parId = new Map(nouvelle.map((o) => [o.id, o]));
+  const fusion = actuelle.map((o) => {
+    const n = parId.get(o.id);
+    if (!n) return o;
+    const m = { ...o, ...n };
+    // On ne perd ni une case cochée ce mois-ci, ni le compteur d'utilisation
+    if ('faite' in o) m.faite = !!(o.faite || n.faite);
+    if ('utilisations' in o) m.utilisations = Math.max(o.utilisations || 0, n.utilisations || 0);
+    return m;
+  });
   const ids = new Set(actuelle.map((o) => o.id));
-  return [...actuelle, ...nouvelle.filter((o) => !ids.has(o.id))];
+  return [...fusion, ...nouvelle.filter((o) => !ids.has(o.id))];
+}
+
+function urlSure(u) {
+  try {
+    const x = new URL(String(u));
+    return ['http:', 'https:'].includes(x.protocol) ? x.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function moisLocal(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function favorisValides(fav) {
+  const ok = {};
+  for (const [id, a] of Object.entries(fav)) {
+    if (a && typeof a === 'object' && a.id === id && typeof a.titre === 'string' && urlSure(a.lien)) ok[id] = a;
+  }
+  return ok;
 }
 
 /** mode "remplacer" ou "fusionner". Ne touche à rien si le fichier n'est pas valide. */
@@ -80,24 +112,27 @@ export function importer(texte, mode = 'fusionner') {
       || typeof fav !== 'object' || Array.isArray(fav)) {
     return { ok: false, message: 'Le fichier est abîmé : rien n’a été changé.' };
   }
-  const taches = (f.taches ?? []).map((t) => ({ id: t.id, texte: t.texte, faite: !!t.faite }));
-  const raccourcis = r.map((x, i) => ({
-    id: x.id, nom: x.nom, url: x.url, groupe: x.groupe,
+  // Les cases cochées d'un autre mois ne comptent pas pour ce mois-ci
+  const memeMois = f.mois === moisLocal();
+  const taches = (f.taches ?? []).map((t) => ({ id: t.id, texte: t.texte, faite: memeMois && !!t.faite }));
+  const raccourcis = r.filter((x) => urlSure(x.url)).map((x, i) => ({
+    id: x.id, nom: x.nom, url: urlSure(x.url), groupe: x.groupe,
     utilisations: Number(x.utilisations) || 0, ordre: Number.isFinite(x.ordre) ? x.ordre : i,
   }));
+  const favoris = favorisValides(fav);
   const finActuelles = lire('finances', { mois: '', taches: [], dates: [] });
   if (mode === 'remplacer') {
     ecrire('raccourcis', raccourcis);
-    ecrire('finances', { mois: finActuelles.mois, taches, dates: f.dates ?? [] });
-    ecrire('favoris', fav);
+    ecrire('finances', { mois: finActuelles.mois || moisLocal(), taches, dates: f.dates ?? [] });
+    ecrire('favoris', favoris);
   } else {
     ecrire('raccourcis', fusionnerListes(lire('raccourcis', []), raccourcis));
     ecrire('finances', {
-      mois: finActuelles.mois,
+      mois: finActuelles.mois || moisLocal(),
       taches: fusionnerListes(finActuelles.taches, taches),
       dates: fusionnerListes(finActuelles.dates, f.dates ?? []),
     });
-    ecrire('favoris', { ...fav, ...lire('favoris', {}) });
+    ecrire('favoris', { ...favoris, ...lire('favoris', {}) });
   }
   const n = raccourcis.length + taches.length + (f.dates ?? []).length;
   return { ok: true, message: `Réglages importés (${n} éléments).` };

@@ -17,6 +17,8 @@ def ecrire_json_atomique(chemin: Path, data) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())  # vraiment écrit sur le disque, même en cas de coupure de courant
         os.chmod(tmp, 0o644)
         os.replace(tmp, chemin)
     except BaseException:

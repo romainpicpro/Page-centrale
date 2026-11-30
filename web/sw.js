@@ -1,6 +1,7 @@
 // Mode hors ligne : la page s'ouvre même sans réseau, avec les dernières actus reçues.
 // Le script d'installation remplace ce numéro à chaque mise à jour.
 const VERSION = 'centrale-v1';
+const DONNEES = 'centrale-donnees'; // les actus gardées hors ligne survivent aux mises à jour
 const COQUILLE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/theme-init.js', 'js/app.js', 'js/dom.js', 'js/memoire.js', 'js/temps.js', 'js/ressort.js', 'js/feuille.js',
@@ -9,12 +10,15 @@ const COQUILLE = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+  // cache: 'reload' : on prend les fichiers frais du serveur, jamais un mélange ancien/nouveau
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(COQUILLE.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+    .then((cles) => Promise.all(cles.filter((k) => k !== VERSION && k !== DONNEES).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -25,9 +29,9 @@ self.addEventListener('fetch', (e) => {
   // Les actus : le réseau d'abord, la dernière version gardée sinon
   if (url.pathname.endsWith('/data/actus.json')) {
     e.respondWith(fetch(e.request).then((r) => {
-      if (r.ok) { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copie)); }
+      if (r.ok) { const copie = r.clone(); caches.open(DONNEES).then((c) => c.put(e.request, copie)); }
       return r;
-    }).catch(() => caches.match(e.request).then((r) => r || new Response('{"actus":[]}', {
+    }).catch(() => caches.open(DONNEES).then((c) => c.match(e.request)).then((r) => r || new Response('{"actus":[]}', {
       status: 503, headers: { 'Content-Type': 'application/json' } }))));
     return;
   }

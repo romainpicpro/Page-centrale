@@ -47,7 +47,7 @@ Il te demande ton mot de passe, puis **ta clé Gemini** : colle-la (elle ne s'af
 ✔ Clé enregistrée
 ✔ Page copiée dans /var/www/html/centrale
 ✔ Tâche planifiée active (toutes les heures)
-✔ Nginx réglé (sauvegarde : /etc/nginx/sites-available/default.avant-centrale)
+✔ Nginx réglé et testé
 
 Premier passage (ça peut prendre quelques minutes)…
 Terminé : 63 nouvelles actus, 63 condensés écrits, 0 en attente de condensé.
@@ -60,7 +60,7 @@ Les chiffres seront différents. Des lignes `! …` peuvent apparaître si une s
 - copié le programme dans `~/centrale/` (avec ta clé dans `~/centrale/cle.env`, lisible par toi seul) ;
 - copié la page dans `/var/www/html/centrale/` ;
 - programmé un passage **toutes les heures** ;
-- ajouté **une seule ligne** dans ta config Nginx (`include snippets/centrale.conf;`), après en avoir fait une copie de sécurité. Si Nginx avait refusé, il aurait remis l'ancienne config tout seul : ton site et tes autres pages ne sont pas touchés.
+- ajouté **une seule ligne** dans ta config Nginx (`include snippets/centrale.conf;`), puis fait tester la config par Nginx avant de l'appliquer. Si Nginx avait refusé, l'installeur aurait tout remis comme avant : ton site et tes autres pages ne sont pas touchés. (Une copie de ta config d'avant la toute première installation est gardée dans `default.avant-centrale`.)
 
 ---
 
@@ -109,7 +109,7 @@ Tes raccourcis, tes tâches du mois et tes dates clés sont dans le fichier **`r
 
 - **Actus** : touche une actu pour lire son condensé. Sur le téléphone, fais glisser le condensé vers le bas (ou bouton retour) pour le fermer. Les mots soulignés en orange sont expliqués quand tu les touches. ☆ = garder en favori (même après 14 jours).
 - **La pastille à côté de l'heure** est verte quand les actus sont à jour, orange si le serveur n'a rien mis à jour depuis plus de 2 h.
-- **Raccourcis** : tape les premières lettres (« bou » → BoursoBank), Entrée ouvre le premier. Sur PC, la touche **/** va directement à la recherche. **Modifier** pour ajouter, renommer, changer de groupe ou supprimer.
+- **Raccourcis** : tape les premières lettres (« bou » → BoursoBank), Entrée ouvre le premier. Sur PC, la touche **/** va directement à la recherche. **Modifier** pour ajouter, renommer, changer de groupe ou supprimer. Dans chaque groupe, ceux que tu utilises le plus remontent tout seuls.
 - **Finances** : coche au fur et à mesure. Tout se décoche **automatiquement le 1er du mois**. Le chiffre orange sur « Finances » = tâches qu'il te reste.
 - Une suppression ou « Tout lire » par erreur ? Touche **Annuler** dans le bandeau qui apparaît en bas (5 secondes).
 
@@ -166,10 +166,10 @@ Chaque ligne `PROBLÈME` dit quoi faire. Sinon, cherche ton cas :
 |---|---|
 | **Pastille orange**, plus de nouvelles actus | `journalctl -u centrale-actus -n 50` pour voir le dernier passage, puis relance à la main : `sudo systemctl start centrale-actus` |
 | **« Condensé bientôt disponible »** partout | `python3 ~/centrale/centrale.py --verifier`. Si c'est le quota : rien à faire, ça repart tout seul. Si « le modèle n'existe pas » : voir juste en dessous. |
-| `--verifier` dit **« le modèle … n'existe pas »** | Liste les modèles disponibles : `curl -s -H "x-goog-api-key: $(grep ^GEMINI ~/centrale/cle.env \| cut -d= -f2)" https://generativelanguage.googleapis.com/v1beta/models \| grep '"name"' \| grep flash-lite` puis mets le nom (sans `models/`) dans la ligne `modele` de `~/centrale/reglages.toml`. |
+| `--verifier` dit **« le modèle … n'existe pas »** | Google a renommé son modèle : `python3 ~/centrale/centrale.py --lister-modeles` affiche les noms disponibles. Mets-en un dans la ligne `modele` de `~/centrale/reglages.toml`. |
 | **« Pas encore d'actus »** sur la page | `python3 ~/centrale/centrale.py --une-fois` et lis les messages. |
 | **Page introuvable** (erreur 404) | `sudo nginx -t` puis `sudo ./installation/installer.sh` (sans risque). |
-| **Ton site principal ne marche plus** après l'installation | Remets l'ancienne config Nginx : `sudo cp /etc/nginx/sites-available/default.avant-centrale /etc/nginx/sites-available/default && sudo systemctl reload nginx` |
+| **Ton site principal ne marche plus** après l'installation | Retire la ligne ajoutée (rien d'autre n'est touché) : `sudo sed -i '/include snippets\/centrale.conf;/d' /etc/nginx/sites-available/default` puis `sudo nginx -t && sudo systemctl reload nginx` |
 | L'installeur dit **« Je ne retrouve pas la ligne du site »** | Certbot a peut-être réécrit le fichier. Ouvre `sudo nano /etc/nginx/sites-available/default`, trouve le bloc avec `listen 443 ssl` et `server_name … picardromain.fr`, et ajoute juste en dessous de la ligne `server_name` : `    include snippets/centrale.conf;` puis `sudo nginx -t && sudo systemctl reload nginx`. |
 | L'appli du téléphone **n'a pas la dernière version** | Ferme-la complètement (carré des applis récentes → glisser), rouvre-la, deux fois. |
 | Tu as perdu tes raccourcis / ta checklist | Ils sont dans le navigateur de chaque appareil : **Importer** ta dernière sauvegarde (ou `reglages-depart.json`). Pense à **Exporter** de temps en temps. |
@@ -204,7 +204,8 @@ Si la réponse est non à 1 ou 2 : il faudra un **tunnel** (par exemple Cloudfla
 ```bash
 sudo systemctl disable --now centrale-actus.timer
 sudo rm /etc/systemd/system/centrale-actus.{service,timer}
-sudo cp /etc/nginx/sites-available/default.avant-centrale /etc/nginx/sites-available/default
-sudo rm /etc/nginx/snippets/centrale.conf && sudo systemctl reload nginx
+sudo sed -i '/include snippets\/centrale.conf;/d' /etc/nginx/sites-available/default
+sudo rm /etc/nginx/snippets/centrale.conf
+sudo nginx -t && sudo systemctl reload nginx
 sudo rm -rf /var/www/html/centrale ~/centrale
 ```

@@ -71,6 +71,21 @@ cas('glisser_vers_le_bas_ferme, petit_glissement_revient', async (p) => {
   assert.equal(await p.evaluate(() => history.state?.feuille ?? null), null);
 });
 
+cas('rattraper_la_feuille_pendant_qu_elle_se_ferme_ne_bloque_pas', async (p) => {
+  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.waitForTimeout(700);
+  const b = await p.locator('.feuille-tete').boundingBox();
+  await p.click('.feuille-fermer');
+  await p.waitForTimeout(120);
+  const b2 = await p.locator('.feuille-tete').boundingBox();
+  await p.mouse.move(b.x + 60, b2.y + 40); await p.mouse.down(); await p.waitForTimeout(50); await p.mouse.up();
+  await p.waitForTimeout(1000);
+  const etat = await p.evaluate(() => ({ cache: document.querySelector('#feuille').hidden, inerte: document.querySelector('.app').inert }));
+  if (!etat.cache) { await p.click('.feuille-fermer'); await p.waitForTimeout(1000); }
+  assert.equal(await p.evaluate(() => document.querySelector('#feuille').hidden), true);
+  assert.equal(await p.evaluate(() => document.querySelector('.app').inert), false);
+});
+
 cas('condense_null_message', async (p) => {
   await p.click('.article-row[data-id="x3"] .article-main');
   await p.waitForTimeout(500);

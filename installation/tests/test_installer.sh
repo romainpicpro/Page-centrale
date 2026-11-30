@@ -47,4 +47,14 @@ sed -i '/include snippets/d' "$C"
 if bash "$ICI/../installer.sh" </dev/null >/dev/null 2>&1; then echec "aurait dû s'arrêter"; fi
 grep -q 'include snippets' "$C" && echec "Nginx modifié malgré l'erreur"
 
+# Refus si l'utilisateur est root
+cp "$ICI/nginx-default-releve.conf" "$C"
+if UTILISATEUR=root bash "$ICI/../installer.sh" </dev/null >/dev/null 2>&1; then echec "aurait dû refuser root"; fi
+[[ -d "$R/home/root" ]] && echec "installé dans /home/root"
+
+# La mise à jour remplace le snippet (et la sauvegarde d'origine n'est pas écrasée)
+echo "# ancien" > "$R/etc/nginx/snippets/centrale.conf"
+bash "$ICI/../installer.sh" </dev/null >/dev/null
+grep -q "# ancien" "$R/etc/nginx/snippets/centrale.conf" && echec "snippet non mis à jour"
+
 echo "installeur : tous les tests réussis"

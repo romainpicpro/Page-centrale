@@ -20,13 +20,16 @@ function mesurer() {
   taille = (axe() === 'Y' ? feuille.offsetHeight : feuille.offsetWidth) || 1;
 }
 
+let minuteurReduit = 0;
+
 function animerVers(cible, vitesse = 0, fin) {
   anim?.arreter();
+  clearTimeout(minuteurReduit);
   if (mouvementReduit()) {
     position = cible;
     feuille.classList.toggle('visible', cible === 0);
     voile.classList.toggle('visible', cible === 0);
-    if (fin) setTimeout(fin, 200);
+    if (fin) minuteurReduit = setTimeout(fin, 200);
     return;
   }
   anim = ressort({ de: position, vers: cible, vitesse, reponse: 0.35, amortissement: 1, surImage: appliquer, fin });
@@ -83,7 +86,8 @@ function brancherGeste(zone) {
   let depart = null, p0 = 0, historique = [];
   zone.addEventListener('pointerdown', (e) => {
     if (!surTelephone() || e.button !== 0 || e.target.closest('button, a, input')) return;
-    anim?.arreter(); // on rattrape la feuille en vol
+    anim?.arreter(); // on rattrape la feuille en vol…
+    enFermeture = false; // …même si elle était en train de partir
     zone.setPointerCapture(e.pointerId);
     mesurer();
     depart = e.clientY; p0 = position; historique = [{ y: e.clientY, t: e.timeStamp }];
@@ -102,10 +106,12 @@ function brancherGeste(zone) {
     const vitesse = b.t > a.t ? ((b.y - a.y) / (b.t - a.t)) * 1000 : 0; // px/s
     const arrivee = position + projeter(vitesse);
     if (arrivee > taille / 2) {
-      fermerVraiment(vitesse); // garde la vitesse du doigt
+      enFermeture = true;
+      animerVers(taille, vitesse, cacher); // garde la vitesse du doigt
       if (history.state?.feuille) history.back(); // ignoré par popstate : déjà en fermeture
     } else {
       animerVers(0, vitesse);
+      if (!history.state?.feuille) history.pushState({ feuille: true }, ''); // le bouton retour marche encore
     }
   };
   zone.addEventListener('pointerup', lacher);

@@ -26,6 +26,9 @@ stop() { printf '\033[31m✘ %s\033[0m\n' "$*" >&2; exit 1; }
 if [[ "$SANS_SYSTEME" != 1 && $EUID -ne 0 ]]; then
   stop "Lance-moi avec sudo :  sudo ./installation/installer.sh"
 fi
+if [[ "$UTILISATEUR" == root ]]; then
+  stop "Lance-moi depuis ton compte avec sudo (pas en étant connecté en root) : sudo ./installation/installer.sh"
+fi
 if [[ "$SANS_SYSTEME" != 1 ]] && ! id "$UTILISATEUR" >/dev/null 2>&1; then
   stop "L'utilisateur $UTILISATEUR n'existe pas."
 fi
@@ -94,30 +97,40 @@ fi
 vert "Tâche planifiée active (toutes les heures)"
 
 # ── 5. Nginx ──
-mkdir -p "$RACINE/etc/nginx/snippets"
-cp "$DEPOT/installation/nginx-centrale.conf" "$RACINE/etc/nginx/snippets/centrale.conf"
+# Toute modification est testée (nginx -t) ; si Nginx refuse, on remet exactement ce qu'il y avait.
+SNIPPET="$RACINE/etc/nginx/snippets/centrale.conf"
 CONF="$RACINE$SITE_NGINX"
-if grep -qF 'include snippets/centrale.conf;' "$CONF"; then
-  vert "Nginx déjà réglé"
-else
+mkdir -p "$RACINE/etc/nginx/snippets"
+ANCIEN_SNIPPET=""
+[[ -f "$SNIPPET" ]] && ANCIEN_SNIPPET="$(mktemp)" && cp "$SNIPPET" "$ANCIEN_SNIPPET"
+CONF_AVANT="$(mktemp)"
+cp "$CONF" "$CONF_AVANT"
+
+if ! grep -qF 'include snippets/centrale.conf;' "$CONF"; then
   n=$(grep -cF "$ANCRE" "$CONF" || true)
   if [[ "$n" != 1 ]]; then
+    rm -f "$CONF_AVANT" "$ANCIEN_SNIPPET"
     stop "Je ne retrouve pas la ligne du site picardromain.fr dans $SITE_NGINX ($n fois au lieu d'une).
-  Rien n'a été changé dans Nginx. Regarde la partie « Si ça ne marche pas » du GUIDE."
+  Rien n'a été changé dans Nginx. Regarde la partie « Si ça ne marche plus » du GUIDE."
   fi
-  cp "$CONF" "$CONF.avant-centrale"
-  awk -v ancre="$ANCRE" -v ajout="$INCLUDE" '{ print } index($0, ancre) { print ajout }' "$CONF.avant-centrale" > "$CONF"
-  if [[ "$SANS_SYSTEME" != 1 ]]; then
-    if nginx -t 2>/tmp/centrale-nginx.log; then
-      systemctl reload nginx
-    else
-      cp "$CONF.avant-centrale" "$CONF"
-      cat /tmp/centrale-nginx.log >&2
-      stop "Nginx a refusé le réglage : j'ai remis l'ancien fichier, ton site n'est pas touché."
-    fi
-  fi
-  vert "Nginx réglé (sauvegarde : $SITE_NGINX.avant-centrale)"
+  [[ -f "$CONF.avant-centrale" ]] || cp "$CONF" "$CONF.avant-centrale"
+  awk -v ancre="$ANCRE" -v ajout="$INCLUDE" '{ print } index($0, ancre) { print ajout }' "$CONF_AVANT" > "$CONF"
 fi
+cp "$DEPOT/installation/nginx-centrale.conf" "$SNIPPET"
+
+if [[ "$SANS_SYSTEME" != 1 ]]; then
+  if nginx -t 2>/tmp/centrale-nginx.log; then
+    systemctl reload nginx
+  else
+    cp "$CONF_AVANT" "$CONF"
+    if [[ -n "$ANCIEN_SNIPPET" ]]; then cp "$ANCIEN_SNIPPET" "$SNIPPET"; else rm -f "$SNIPPET"; fi
+    cat /tmp/centrale-nginx.log >&2
+    rm -f "$CONF_AVANT" "$ANCIEN_SNIPPET"
+    stop "Nginx a refusé le réglage : j'ai tout remis comme avant, ton site n'est pas touché."
+  fi
+fi
+rm -f "$CONF_AVANT" "$ANCIEN_SNIPPET"
+vert "Nginx réglé et testé"
 
 # ── 6. Premier passage ──
 if [[ "$SANS_SYSTEME" != 1 ]]; then

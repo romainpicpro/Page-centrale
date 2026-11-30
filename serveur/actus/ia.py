@@ -50,7 +50,15 @@ class QuotaAtteint(Exception):
 
 
 class ReponseInvalide(Exception):
-    """L'IA a répondu à côté, ou l'appel a échoué : on réessaiera plus tard."""
+    """L'IA a répondu à côté (JSON cassé, mauvais format) : compte comme un essai raté."""
+
+
+class ErreurTemporaire(ReponseInvalide):
+    """Réseau coupé, IA surchargée, clé ou modèle refusés : on arrête le passage SANS compter d'essai."""
+
+    def __init__(self, message: str, code: int | None = None):
+        super().__init__(message)
+        self.code = code
 
 
 def poster_json(url: str, entetes: dict, corps: dict, timeout: int = 60) -> dict:
@@ -63,9 +71,13 @@ def poster_json(url: str, entetes: dict, corps: dict, timeout: int = 60) -> dict
         detail = e.read()[:300].decode("utf-8", "replace")
         if e.code == 429 or (e.code in (400, 402, 403) and re.search(r"credit|billing|quota", detail, re.I)):
             raise QuotaAtteint(f"HTTP {e.code}") from None
+        if e.code >= 500 or e.code in (401, 403, 404, 408):
+            raise ErreurTemporaire(f"HTTP {e.code} : {detail}", e.code) from None
         raise ReponseInvalide(f"HTTP {e.code} : {detail}") from None
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-        raise ReponseInvalide(f"appel impossible : {e}") from None
+    except json.JSONDecodeError as e:
+        raise ReponseInvalide(f"réponse illisible : {e}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise ErreurTemporaire(f"appel impossible : {e}") from None
 
 
 def valider_condense(data) -> dict:

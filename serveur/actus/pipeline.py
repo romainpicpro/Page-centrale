@@ -9,11 +9,12 @@ from typing import Callable
 from .config import Reglages, Source
 from .doublons import est_doublon
 from .flux import Article, analyser_flux, telecharger as telecharger_web, texte_article
-from .ia import QuotaAtteint, ReponseInvalide
+from .ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
 from .stockage import charger_archive, ecrire_json_atomique, purger
 
 CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "condense")
 PAUSE_ENTRE_APPELS = 4  # secondes : reste sous la limite de 15 appels/minute de Gemini gratuit
+MAX_CONDENSES_PAR_PASSAGE = 40  # ~7 min au maximum : le passage finit toujours avant la limite de 15 min
 
 
 @dataclass
@@ -61,11 +62,25 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
             ajoutes += 1
         bilan.nouvelles += ajoutes
 
+    def enregistrer():
+        actus.sort(key=lambda a: a["date"], reverse=True)
+        ids = {a["id"] for a in actus}
+        for k in [k for k in essais if k not in ids]:
+            del essais[k]
+        bilan.en_attente = sum(a["condense"] is None for a in actus)
+        ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais})
+        ecrire_json_atomique(reglages.sortie, {
+            "genere_le": maintenant.isoformat(),
+            "actus": [{k: a[k] for k in CHAMPS_PUBLICS} for a in actus]})
+
+    # Les nouvelles actus s'affichent tout de suite, même avant leurs condensés
+    enregistrer()
+
     # 2. Condensés manquants (les plus récents d'abord)
     if resumeur:
         a_faire = sorted((a for a in actus if a["condense"] is None
                           and essais.get(a["id"], 0) < reglages.max_essais),
-                         key=lambda a: a["date"], reverse=True)
+                         key=lambda a: a["date"], reverse=True)[:MAX_CONDENSES_PAR_PASSAGE]
         for i, a in enumerate(a_faire):
             if i:
                 pause(PAUSE_ENTRE_APPELS)
@@ -79,20 +94,18 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
                 a["condense"] = resumeur(art, texte or a["extrait"])
                 essais.pop(a["id"], None)
                 bilan.resumees += 1
+                enregistrer()  # chaque condensé est gardé, même si le passage est interrompu
             except QuotaAtteint:
                 bilan.quota_atteint = True
+                break
+            except ErreurTemporaire as e:
+                # Internet coupé, IA indisponible, clé ou modèle refusés : on n'use pas les essais
+                bilan.erreurs.append(f"IA injoignable, on réessaiera à la prochaine heure : {e}")
                 break
             except ReponseInvalide as e:
                 essais[a["id"]] = essais.get(a["id"], 0) + 1
                 bilan.erreurs.append(f"Condensé raté pour « {a['titre'][:60]} » : {e}")
 
-    # 3. Enregistrement
-    actus.sort(key=lambda a: a["date"], reverse=True)
-    ids = {a["id"] for a in actus}
-    essais = {k: v for k, v in essais.items() if k in ids}
-    bilan.en_attente = sum(a["condense"] is None for a in actus)
-    ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais})
-    ecrire_json_atomique(reglages.sortie, {
-        "genere_le": maintenant.isoformat(),
-        "actus": [{k: a[k] for k in CHAMPS_PUBLICS} for a in actus]})
+    # 3. Enregistrement final
+    enregistrer()
     return bilan

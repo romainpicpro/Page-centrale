@@ -4,6 +4,9 @@ set -uo pipefail
 UTILISATEUR="${SUDO_USER:-$USER}"
 DOSSIER="/home/$UTILISATEUR/centrale"
 ADRESSE="https://picardromain.fr/centrale"
+# On interroge Nginx directement sur le serveur (beaucoup de box ne laissent pas
+# un appareil de la maison passer par l'adresse publique pour revenir chez lui)
+CURL=(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve picardromain.fr:443:127.0.0.1)
 soucis=0
 ok()       { printf 'OK        %s\n' "$*"; }
 probleme() { printf 'PROBLÈME  %s\n          → %s\n' "$1" "$2"; soucis=$((soucis + 1)); }
@@ -24,15 +27,16 @@ echo "── Programme ──"
 python3 "$DOSSIER/centrale.py" --verifier || soucis=$((soucis + 1))
 
 echo "── Site ──"
-code=$(curl -s -o /dev/null -w '%{http_code}' "$ADRESSE/")
+code=$("${CURL[@]}" "$ADRESSE/")
 if [[ "$code" == 200 ]]; then ok "la page répond ($ADRESSE/)"; else probleme "la page répond $code" "sudo nginx -t puis sudo systemctl reload nginx"; fi
-code=$(curl -s -o /dev/null -w '%{http_code}' "$ADRESSE/data/actus.json")
+code=$("${CURL[@]}" "$ADRESSE/data/actus.json")
 if [[ "$code" == 200 ]]; then ok "les actus sont servies"; else probleme "actus.json répond $code" "python3 $DOSSIER/centrale.py --une-fois"; fi
+expose=0
 for secret in cle.env ../cle.env .git/config; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$ADRESSE/$secret")
-  if [[ "$code" == 200 ]]; then probleme "$secret est visible sur Internet !" "préviens Claude tout de suite"; fi
+  code=$("${CURL[@]}" "$ADRESSE/$secret")
+  if [[ "$code" == 200 ]]; then probleme "$secret est visible sur Internet !" "préviens Claude tout de suite"; expose=1; fi
 done
-ok "la clé n'est pas visible sur Internet"
+(( expose )) || ok "la clé n'est pas visible sur Internet"
 
 echo "── Certificat https ──"
 if systemctl is-active --quiet certbot.timer || systemctl is-active --quiet snap.certbot.renew.timer; then
