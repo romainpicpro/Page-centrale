@@ -11,12 +11,13 @@ from .config import ConfigInvalide, Reglages
 from .flux import Article
 
 MAX_TEXTE = 8000
+THEMES = ("reseau", "systeme", "cybersecurite", "cloud", "developpement", "donnees", "finance", "sport", "autre")
 
 CONSIGNE = """Tu écris des condensés d'actualité pour Romain, étudiant en BTS SIO option SISR \
 (réseaux, systèmes, cybersécurité) qui débute en bourse (actions, ETF, PEA).
 
 Réponds UNIQUEMENT avec un objet JSON de cette forme :
-{"accroche": "…", "importance": "normale" | "importante" | "urgente",
+{"accroche": "…", "importance": "normale" | "importante" | "urgente", "theme": "…",
  "points": ["…", "…", "…"], "bts": true ou false, "lien_bts": "…" ou null,
  "lexique": [{"mot": "…", "definition": "…"}]}
 
@@ -32,6 +33,8 @@ immédiatement sur un logiciel répandu en entreprise ; changement qui touche l'
 hausse des marchés, vulnérabilité critique sans exploitation connue, nouveauté majeure du programme \
 SISR (réseau, système, cybersécurité, cloud), nouvelle règle pour l'épargne.
   "normale" pour tout le reste, et pour le sport sauf événement exceptionnel.
+- "theme" : le domaine principal parmi reseau, systeme, cybersecurite, cloud, developpement, donnees, \
+finance, sport, autre (sans accent, en minuscules).
 - "points" contient exactement 3 phrases, dans cet ordre :
   1. Ce qui s'est passé.  2. Pourquoi c'est important.  3. Ce que ça change pour Romain.
   Chaque phrase fait 25 mots au maximum. Mots simples, tutoiement, pas de jargon sans explication.
@@ -47,6 +50,7 @@ SCHEMA_GEMINI = {
     "properties": {
         "accroche": {"type": "STRING"},
         "importance": {"type": "STRING", "enum": ["normale", "importante", "urgente"]},
+        "theme": {"type": "STRING", "enum": list(THEMES)},
         "points": {"type": "ARRAY", "items": {"type": "STRING"}},
         "bts": {"type": "BOOLEAN"},
         "lien_bts": {"type": "STRING", "nullable": True},
@@ -118,7 +122,8 @@ def valider_condense(data) -> dict:
     accroche = data.get("accroche")
     accroche = accroche.strip()[:200] if isinstance(accroche, str) and accroche.strip() else None
     importance = data.get("importance") if data.get("importance") in ("normale", "importante", "urgente") else "normale"
-    return {"accroche": accroche, "importance": importance, "points": [p.strip() for p in points], "bts": bts,
+    theme = data.get("theme") if data.get("theme") in THEMES else "autre"
+    return {"accroche": accroche, "importance": importance, "theme": theme, "points": [p.strip() for p in points], "bts": bts,
             "lien_bts": lien if bts else None, "lexique": propre}
 
 

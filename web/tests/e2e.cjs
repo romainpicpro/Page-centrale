@@ -73,6 +73,49 @@ cas('logo_de_la_source_affiche', async (p) => {
   assert.equal(await p.locator('#feed [data-id="x4"].sans-photo').count(), 1);
 });
 
+cas('PEA : versement + valeur → gain juste', async (p) => {
+  await p.click('#mobile-nav [data-target="finances"]');
+  await p.click('#pea >> text=Commencer');
+  await p.fill('#f-date', '2026-08-27');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  await p.click('#pea >> text=+ Versement');
+  await p.fill('#f-montant', '200'); await p.fill('#f-date', '2026-09-01');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  await p.click('#pea >> text=+ Valeur du jour');
+  await p.fill('#f-montant', 'abc');
+  await p.click('.formulaire button[type=submit]');
+  assert.match(await p.textContent('.champ-erreur'), /montant/);
+  await p.fill('#f-montant', '212,50'); await p.fill('#f-date', '2026-09-30');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  const t = await p.textContent('#pea .tuiles');
+  assert.match(t, /200 €/); assert.match(t, /212,5 €/); assert.match(t, /\+12,5 €/); assert.match(t, /6,25 %/);
+  assert.match(await p.textContent('#pea .jauge'), /27 août 2031/);
+});
+
+cas('paris : pari, limite, réglé gagné', async (p) => {
+  await p.click('#mobile-nav [data-target="finances"]');
+  await p.click('#paris >> text=Fixer une limite');
+  await p.fill('#f-limite', '10');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  await p.click('#paris >> text=+ Pari');
+  await p.fill('#f-libelle', 'PSG gagne'); await p.fill('#f-mise', '12'); await p.fill('#f-cote', '1,5');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  assert.match(await p.textContent('#paris .jauge'), /Limite du mois dépassée/);
+  await p.click('#paris .pari >> text=Gagné');
+  assert.match(await p.textContent('#paris .tuiles'), /\+6 €/);
+  assert.match(await p.textContent('#paris .tuiles'), /100 %/);
+});
+
+cas('bilan : la lecture et le mot touché apparaissent', async (p) => {
+  await p.click('#feed [data-id="x1"] .article-main'); await p.waitForTimeout(600);
+  await p.click('.mot >> text=RCE');
+  await p.goBack(); await p.waitForTimeout(800);
+  await p.click('#mobile-nav [data-target="bilan"]');
+  assert.match(await p.textContent('#bilan-contenu'), /Actus lues\s*1/);
+  assert.match(await p.textContent('#bilan-contenu'), /RCE/);
+  assert.equal(await p.locator('#bilan-contenu .jour-case.n4').count() >= 1, true);
+});
+
 cas('titre_malveillant_affiche_en_texte', async (p) => {
   await p.waitForSelector('.article-row');
   assert.notEqual(await p.title(), 'PIRATE');

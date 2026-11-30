@@ -59,7 +59,9 @@ class TestIA(unittest.TestCase):
         self.assertLess(len(json.dumps(envoi.appels[0][2])), 12000)
 
     def test_condense_valide(self):
-        self.assertEqual(valider_condense(BON), dict(BON, accroche=None, importance="normale"))
+        self.assertEqual(valider_condense(BON), dict(BON, accroche=None, importance="normale", theme="autre"))
+        self.assertEqual(valider_condense(dict(BON, theme="reseau"))["theme"], "reseau")
+        self.assertEqual(valider_condense(dict(BON, theme="Réseau!"))["theme"], "autre")
         self.assertEqual(valider_condense(dict(BON, importance="urgente"))["importance"], "urgente")
         self.assertEqual(valider_condense(dict(BON, importance="ULTRA"))["importance"], "normale")
         r = valider_condense(dict(BON, accroche="  La BCE rend le crédit moins cher.  "))

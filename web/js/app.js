@@ -6,6 +6,9 @@ import { monterFeuille } from './feuille.js';
 import { monterActus, chargerActus, rendreFil } from './actus.js';
 import { monterRaccourcis } from './raccourcis.js';
 import { monterFinances } from './finances.js';
+import { monterPea } from './pea.js';
+import { monterParis } from './paris.js';
+import { monterBilan } from './bilan.js';
 
 // ── Thème : suit le téléphone, sauf si on a choisi avec ◐ ──
 const sombreSysteme = matchMedia('(prefers-color-scheme: dark)');
@@ -24,7 +27,14 @@ function appliquerTheme(anime = false) {
 sombreSysteme.addEventListener('change', () => appliquerTheme(true));
 
 // ── Navigation téléphone : une vue à la fois ──
-const VUES = ['actus', 'raccourcis', 'finances'];
+const VUES = ['actus', 'bilan', 'finances', 'raccourcis'];
+
+// PC : la colonne principale montre le fil ou le bilan
+function afficherVuePc(nom) {
+  ecrire('vuePc', nom);
+  document.body.dataset.vuePc = nom;
+  for (const b of document.querySelectorAll('[data-vue-pc]')) b.setAttribute('aria-selected', String(b.dataset.vuePc === nom));
+}
 function afficherVue(nom) {
   if (!VUES.includes(nom)) nom = 'actus';
   ecrire('vue', nom);
@@ -49,6 +59,8 @@ function demarrer() {
     b.addEventListener('click', () => afficherVue(b.dataset.target));
   }
   afficherVue(lire('vue', 'actus'));
+  for (const b of document.querySelectorAll('[data-vue-pc]')) b.addEventListener('click', () => afficherVuePc(b.dataset.vuePc));
+  afficherVuePc(lire('vuePc', 'fil'));
 
   // Fondu sous l'en-tête seulement quand du contenu passe dessous
   const entete = $('header.entete');
@@ -60,6 +72,9 @@ function demarrer() {
   monterActus();
   monterRaccourcis();
   monterFinances();
+  monterPea();
+  monterParis();
+  monterBilan();
   addEventListener('pc:donnees', () => rendreFil());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) chargerActus({ siVieux: true }); });
 

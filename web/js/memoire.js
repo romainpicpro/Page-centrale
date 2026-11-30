@@ -48,6 +48,10 @@ export function exporter() {
     finances: lire('finances', { mois: '', taches: [], dates: [] }), // le mois est exporté avec les cases cochées
     favoris: lire('favoris', {}),
     sujets: lire('sujets', []),
+    pea: lire('pea', null),
+    paris: lire('paris', null),
+    mots: lire('mots', {}),
+    lectures: lire('lectures', []),
   }, null, 2);
 }
 
@@ -138,6 +142,26 @@ export function importer(texte, mode = 'fusionner') {
     ecrire('favoris', { ...favoris, ...lire('favoris', {}) });
     const actuels = lire('sujets', []);
     ecrire('sujets', [...actuels, ...sujets.filter((x) => !actuels.some((y) => y.toLowerCase() === x.toLowerCase()))]);
+  }
+  // PEA, paris, lexique, lectures : l'import les reprend s'ils sont présents et bien formés
+  const liste = (x, champs) => Array.isArray(x) && x.every((o) => o && typeof o.id === 'string' && typeof o.date === 'string'
+    && champs.every((c) => Number.isFinite(Number(o[c]))));
+  if (d.pea && typeof d.pea === 'object' && liste(d.pea.versements ?? [], ['montant']) && liste(d.pea.valeurs ?? [], ['valeur'])) {
+    const actuel = lire('pea', null);
+    if (mode === 'remplacer' || !actuel) ecrire('pea', d.pea);
+    else ecrire('pea', { ouverture: actuel.ouverture || d.pea.ouverture || null,
+      versements: fusionnerListes(actuel.versements ?? [], d.pea.versements ?? []),
+      valeurs: fusionnerListes(actuel.valeurs ?? [], d.pea.valeurs ?? []) });
+  }
+  if (d.paris && typeof d.paris === 'object' && liste(d.paris.paris ?? [], ['mise', 'cote'])) {
+    const actuel = lire('paris', null);
+    if (mode === 'remplacer' || !actuel) ecrire('paris', d.paris);
+    else ecrire('paris', { limiteMois: actuel.limiteMois ?? d.paris.limiteMois ?? null, paris: fusionnerListes(actuel.paris ?? [], d.paris.paris ?? []) });
+  }
+  if (d.mots && typeof d.mots === 'object' && !Array.isArray(d.mots)) ecrire('mots', { ...d.mots, ...lire('mots', {}) });
+  if (Array.isArray(d.lectures)) {
+    const ids = new Set(lire('lectures', []).map((l) => l.id));
+    ecrire('lectures', [...lire('lectures', []), ...d.lectures.filter((l) => l && typeof l.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.jour) && !ids.has(l.id))].slice(-5000));
   }
   const n = raccourcis.length + taches.length + (f.dates ?? []).length;
   return { ok: true, message: `Réglages importés (${n} éléments).` };

@@ -111,6 +111,10 @@ Tes raccourcis, tes tâches du mois et tes dates clés sont dans le fichier **`r
 - **La pastille à côté de l'heure** est verte quand les actus sont à jour, orange si le serveur n'a rien mis à jour depuis plus de 2 h.
 - **Raccourcis** : tape les premières lettres (« git » → GitHub), Entrée ouvre le premier. Sur PC, la touche **/** va directement à la recherche. **Modifier** pour ajouter, renommer, changer de groupe ou supprimer. Dans chaque groupe, ceux que tu utilises le plus remontent tout seuls.
 - **Finances** : coche au fur et à mesure. Tout se décoche **automatiquement le 1er du mois**. Le chiffre orange sur « Finances » = tâches qu'il te reste.
+- **Bilan** : ta semaine (actus lues, série de jours, obligations, PEA, paris), ta régularité de lecture, les thèmes du programme SISR que tu as lus ce mois-ci, et ton lexique (les mots que tu as touchés dans les condensés). Sur PC, le bouton **Fil / Bilan** en haut à droite.
+- **Mon PEA** (dans Finances) : note tes versements et, une fois par mois, la valeur affichée par ta banque. La courbe compare la valeur à l'argent versé ; la jauge compte les jours jusqu'à tes 5 ans.
+- **Mes paris** (dans Finances) : note chaque pari, puis touche Gagné / Perdu / Remb. Fixe une **limite par mois** : la carte passe en orange à 80 %, en rouge au-delà.
+- PEA, paris, lexique et lectures restent **dans ton navigateur** : pense à **Exporter** de temps en temps (ils sont inclus dans la sauvegarde).
 - Une suppression ou « Tout lire » par erreur ? Touche **Annuler** dans le bandeau qui apparaît en bas (5 secondes).
 
 ---

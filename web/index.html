@@ -24,7 +24,13 @@
           <span id="maj">—</span>
         </span>
       </div>
-      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Changer de thème">◐</button>
+      <div class="entete-droite">
+        <div class="vue-pc" role="tablist" aria-label="Affichage">
+          <button type="button" data-vue-pc="fil" aria-selected="true">Fil</button>
+          <button type="button" data-vue-pc="bilan" aria-selected="false">Bilan</button>
+        </div>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Changer de thème">◐</button>
+      </div>
     </header>
 
     <main class="grid">
@@ -39,6 +45,11 @@
           <button class="filtre" id="mes-sujets" type="button">Mes sujets</button>
         </div>
         <div class="feed" id="feed" aria-live="polite"></div>
+      </section>
+
+      <section data-mobile-view="bilan" class="vue-bilan" aria-labelledby="titre-bilan">
+        <h2 class="titre-vue titre-bilan" id="titre-bilan">Bilan</h2>
+        <div id="bilan-contenu" class="bilan-grille"></div>
       </section>
 
       <aside class="sidebar">
@@ -56,6 +67,8 @@
             <div class="deadlines" id="deadlines"></div>
             <div class="finance-ajouts" id="finance-ajouts"></div>
           </div>
+          <div class="carte" id="pea"></div>
+          <div class="carte" id="paris"></div>
         </section>
 
         <section data-mobile-view="raccourcis" aria-labelledby="titre-raccourcis">
@@ -84,8 +97,9 @@
 
   <nav class="mobile-nav" id="mobile-nav" aria-label="Sections" data-inerte>
     <button type="button" data-target="actus">Actus</button>
-    <button type="button" data-target="raccourcis">Raccourcis</button>
+    <button type="button" data-target="bilan">Bilan</button>
     <button type="button" data-target="finances">Finances<span class="nav-badge" id="badge-finances" hidden></span></button>
+    <button type="button" data-target="raccourcis">Accès</button>
   </nav>
 
   <div class="voile" id="voile" hidden></div>

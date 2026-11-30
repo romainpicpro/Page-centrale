@@ -282,9 +282,29 @@ function texteAvecMots(texte, lexique, montrer) {
   return morceaux.filter((m) => m !== '');
 }
 
+function noterLecture(a) {
+  const lectures = lire('lectures', []);
+  if (lectures.some((l) => l.id === a.id)) return;
+  const d = new Date();
+  const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  lectures.push({ id: a.id, jour, onglet: a.onglet, theme: a.condense?.theme ?? null, bts: !!a.condense?.bts, importance: niveau(a, sujets) });
+  ecrire('lectures', lectures.slice(-5000));
+  dispatchEvent(new Event('pc:lecture'));
+}
+
+function noterMot(entree) {
+  const mots = lire('mots', {});
+  if (mots[entree.mot]) return;
+  const d = new Date();
+  mots[entree.mot] = { definition: entree.definition, jour: d.toISOString().slice(0, 10) };
+  ecrire('mots', mots);
+  dispatchEvent(new Event('pc:lecture'));
+}
+
 export function ouvrirActu(a) {
   lus.add(a.id);
   sauverLus();
+  noterLecture(a);
   rendreOnglets();
   rendreFil();
   ouvrir((zone) => {
@@ -292,6 +312,7 @@ export function ouvrirActu(a) {
     const def = el('div', { class: 'lexicon-def', 'aria-live': 'polite' });
     let puces = [];
     const montrer = (entree) => {
+      noterMot(entree);
       vider(def, el('strong', {}, `${entree.mot} : `), entree.definition);
       def.classList.add('visible');
       puces.forEach((p) => p.classList.toggle('active', p.textContent === entree.mot));
