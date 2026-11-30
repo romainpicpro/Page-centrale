@@ -43,7 +43,7 @@ rm -rf "$RACINE$DOSSIER/actus"
 cp -r "$DEPOT/serveur/actus" "$RACINE$DOSSIER/actus"
 cp "$DEPOT/serveur/centrale.py" "$DEPOT/serveur/cle.env.exemple" "$RACINE$DOSSIER/"
 find "$RACINE$DOSSIER/actus" -name '__pycache__' -prune -exec rm -rf {} +
-for f in reglages.toml sources.toml; do
+for f in reglages.toml sources.toml marches.toml; do
   if [[ ! -f "$RACINE$DOSSIER/$f" ]]; then
     cp "$DEPOT/serveur/$f" "$RACINE$DOSSIER/$f"
   elif ! cmp -s "$DEPOT/serveur/$f" "$RACINE$DOSSIER/$f"; then

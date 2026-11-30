@@ -4,15 +4,17 @@ from __future__ import annotations
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Callable
 
-from .config import Reglages, Source
-from .doublons import est_doublon
 import re
 from urllib.parse import urlsplit
 
+from .config import Reglages, Source
+from .doublons import est_doublon
 from .flux import Article, analyser_flux, icones_site, image_page, telecharger as telecharger_web, texte_article
 from .images import enregistrer_image, purger_images
+from .marches import PARIS, SEUILS, articles_lies, lire_cours, url_cours
 from .ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
 from .stockage import charger_archive, ecrire_json_atomique, purger
 
@@ -48,9 +50,76 @@ class Bilan:
     quota_atteint: bool = False
 
 
+def telecharger_cours_web(url: str) -> bytes:
+    # Yahoo refuse les lecteurs qui ne se présentent pas comme un navigateur
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return r.read(2_000_000)
+
+
+def suivre_marches(valeurs, archive: dict, actus: list[dict], maintenant: datetime, dossier: Path,
+                   telecharger_cours: Callable, analyste: Callable | None, pause: Callable, bilan: "Bilan") -> None:
+    """Cours de toutes les valeurs suivies, analyses des fortes variations, puis data/marches.json."""
+    dernier = archive.get("marches_maj")
+    if dernier:
+        ecart = maintenant - datetime.fromisoformat(dernier)
+        week_end = maintenant.astimezone(PARIS).weekday() >= 5
+        if ecart < timedelta(minutes=50) or (week_end and ecart < timedelta(hours=12)):
+            return
+    cours, echecs = {}, []
+    for i, v in enumerate(valeurs):
+        if i:
+            pause(0.3)
+        try:
+            cours[v.symbole] = lire_cours(telecharger_cours(url_cours(v.symbole)))
+        except Exception:
+            echecs.append(v.symbole)
+    if echecs:
+        bilan.erreurs.append(f"Cours indisponibles pour {len(echecs)} valeur(s) : {', '.join(echecs[:8])}")
+    if not cours:
+        return
+    archive["marches_maj"] = maintenant.isoformat()
+    analyses = archive.setdefault("analyses", {})
+    faites = 0
+    for v in valeurs:
+        c = cours.get(v.symbole)
+        if not c or c["variation_jour"] is None or abs(c["variation_jour"]) < SEUILS[v.type]:
+            continue
+        if (analyses.get(v.symbole) or {}).get("jour") == c["jour"]:
+            continue  # déjà analysée pour cette séance
+        if not analyste or faites >= 5 or bilan.quota_atteint:
+            continue
+        if faites:
+            pause(PAUSE_ENTRE_APPELS)
+        faites += 1
+        try:
+            analyses[v.symbole] = {"jour": c["jour"], "variation": c["variation_jour"],
+                                   "analyse": analyste(v, c, articles_lies(v, actus, maintenant))}
+        except QuotaAtteint:
+            bilan.quota_atteint = True
+        except ReponseInvalide as e:
+            bilan.erreurs.append(f"Analyse ratée pour {v.nom} : {e}")
+    limite = (maintenant - timedelta(days=7)).date().isoformat()
+    for k in [k for k, a in analyses.items() if a.get("jour", "") < limite]:
+        del analyses[k]
+    publics = []
+    for v in valeurs:
+        c = cours.get(v.symbole)
+        if not c:
+            continue
+        an = analyses.get(v.symbole)
+        publics.append({"nom": v.nom, "symbole": v.symbole, "type": v.type, "mots": list(v.mots),
+                        "seuil": SEUILS[v.type], **c,
+                        "analyse": an["analyse"] if an and an.get("jour") == c["jour"] else None,
+                        "articles": [a["id"] for a in articles_lies(v, actus, maintenant)]})
+    ecrire_json_atomique(dossier / "marches.json", {"genere_le": maintenant.isoformat(), "valeurs": publics})
+
+
 def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | None,
              maintenant: datetime, telecharger: Callable = telecharger_web,
-             pause: Callable = time.sleep) -> Bilan:
+             pause: Callable = time.sleep, valeurs: list | None = None, analyste: Callable | None = None,
+             telecharger_cours: Callable = telecharger_cours_web) -> Bilan:
     bilan = Bilan()
     archive = charger_archive(reglages.archive)
     logos: dict = archive["logos"]
@@ -103,7 +172,7 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
         for k in [k for k in essais if k not in ids]:
             del essais[k]
         bilan.en_attente = sum(a["condense"] is None for a in actus)
-        ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais, "logos": logos})
+        ecrire_json_atomique(reglages.archive, {**archive, "actus": actus, "essais": essais, "logos": logos})
         ecrire_json_atomique(reglages.sortie, {
             "genere_le": maintenant.isoformat(),
             "actus": [{**{k: a.get(k) for k in CHAMPS_PUBLICS}, "importance": importance(a),
@@ -212,7 +281,15 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
     # 3. Rattrapage : les autres actus sans photo
     chercher_photos(60)
 
-    # 4. Images trouvées dans les pages des articles, puis enregistrement final
+    # 4. Bourse : cours, alertes et analyses (toutes les valeurs suivies, pas seulement celles de Romain)
+    if valeurs:
+        try:
+            suivre_marches(valeurs, archive, actus, maintenant, reglages.sortie.parent,
+                           telecharger_cours, analyste, pause, bilan)
+        except Exception as e:  # la bourse ne doit jamais empêcher les actus
+            bilan.erreurs.append(f"Bourse : {e}")
+
+    # 5. Images trouvées dans les pages des articles, puis enregistrement final
     telecharger_images()
     enregistrer()
     purger_images(dossier_images, {a["id"] for a in actus})

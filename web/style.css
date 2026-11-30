@@ -470,6 +470,61 @@ input:focus-visible + .check-box { outline: 2px solid var(--accent); outline-off
 .lexique-liste dt { font-weight: 600; margin-top: 12px; }
 .lexique-liste dd { color: var(--text-muted); font-size: 0.9rem; }
 
+/* ── Bourse : alertes, lignes, fiche d'une valeur ── */
+.bandeau-bourse { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.bandeau-bourse .section-label { margin-bottom: 0; }
+.alerte-bourse {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "badge badge suite" "nom nom var";
+  gap: 4px 10px; align-items: center; text-align: left; width: 100%;
+  padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.alerte-bourse.niveau-urgente { border-color: var(--urgent); background: linear-gradient(90deg, var(--urgent-fond), var(--surface) 80%); }
+.alerte-bourse.niveau-importante { border-color: var(--important); }
+.alerte-bourse .niveau { grid-area: badge; justify-self: start; }
+.alerte-nom { grid-area: nom; font-weight: 600; font-size: 0.95rem; }
+.alerte-var { grid-area: var; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alerte-suite { grid-area: suite; font-size: 0.78rem; color: var(--text-muted); }
+.hausse { color: var(--hausse); }
+.baisse { color: var(--baisse); }
+.tuile.hausse, .tuile.baisse { color: inherit; }
+.alertes-pea { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.alerte-courte {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 10px 12px; border-radius: 10px; border: 0; font-size: 0.85rem; font-weight: 600;
+}
+.alerte-courte.niveau-urgente { background: var(--urgent-fond); color: var(--urgent-texte); }
+.alerte-courte.niveau-importante { background: var(--important-fond); color: var(--important-texte); }
+.mes-lignes { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.mes-lignes .carte-entete { margin-bottom: 4px; }
+.mes-lignes .section-label { margin: 0; min-height: 0; }
+.ligne-bourse {
+  display: grid; grid-template-columns: minmax(0, 1fr) 60px auto; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 0; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; color: inherit;
+}
+.ligne-nom { display: flex; flex-direction: column; font-size: 0.875rem; font-weight: 600; min-width: 0; }
+.ligne-nom small { font-weight: 400; color: var(--text-muted); font-size: 0.72rem; }
+.ligne-var { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ligne-var b { color: var(--text); font-size: 0.85rem; }
+.spark { width: 60px; height: 18px; }
+.spark-trait { fill: none; stroke: var(--serie-1); stroke-width: 1.5; stroke-linejoin: round; }
+.estimation { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.85rem; }
+.analyse { display: flex; flex-direction: column; gap: 10px; }
+.analyse-cause { font-size: 1rem; line-height: 1.5; }
+.nature { align-self: flex-start; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-subtle); }
+.nature-mecanique { background: var(--pourtoi-fond); color: var(--pourtoi-texte); }
+.nature-durable { background: var(--urgent-fond); color: var(--urgent-texte); }
+.nature-ponctuelle { background: var(--important-fond); color: var(--important-texte); }
+.analyse-bloc strong { display: block; font-size: 0.8rem; margin-bottom: 4px; }
+.analyse-bloc ul { padding-left: 18px; font-size: 0.9rem; line-height: 1.5; }
+.liste-actus { display: flex; flex-direction: column; gap: 6px; }
+.actu-liee { display: flex; flex-direction: column; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-size: 0.875rem; }
+.actu-liee small { color: var(--text-muted); font-size: 0.72rem; }
+.choix-lignes li { gap: 12px; }
+.choix { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
+.choix input { width: 20px; height: 20px; accent-color: var(--serie-1); flex-shrink: 0; }
+.choix span { display: flex; flex-direction: column; min-width: 0; }
+.parts { width: 76px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+
 /* ── Feuille (condensé, formulaires) ── */
 .voile {
   position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.35);

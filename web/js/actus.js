@@ -24,6 +24,9 @@ const SUGGESTIONS = ['Ubuntu', 'Nginx', 'Tailscale', 'Proxmox', 'Fortinet', 'Win
   'Cisco', 'BoursoBank', 'PEA', 'ETF', 'Livret A', 'BCE'];
 
 const sauverLus = () => ecrire('lus', [...lus].slice(-3000));
+let bandeauInvest = () => null;
+export const definirBandeauInvest = (fn) => { bandeauInvest = fn; };
+export const lesActus = () => actus;
 const sauverFavoris = () => ecrire('favoris', favoris);
 
 function liste() {
@@ -243,7 +246,7 @@ function editerSujets() {
 export function rendreFil() {
   rendreOutils();
   const l = liste();
-  vider($('#feed'), l.length ? filAvecUne(l) : etatVide());
+  vider($('#feed'), onglet === 'invest' ? bandeauInvest() : null, l.length ? filAvecUne(l) : etatVide());
   $('#mark-all-read').hidden = !l.some((a) => !lus.has(a.id));
 }
 
@@ -366,6 +369,7 @@ export function monterActus() {
     essentiel = !essentiel; ecrire('essentiel', essentiel); rendreFil();
   });
   $('#mes-sujets').addEventListener('click', editerSujets);
+  addEventListener('pc:marches', () => { if (onglet === 'invest') rendreFil(); });
   addEventListener('pc:donnees', () => { favoris = lire('favoris', {}); sujets = lire('sujets', []); rendreOnglets(); });
   rendreOnglets();
   addEventListener('resize', placerIndicateur);

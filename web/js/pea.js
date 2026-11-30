@@ -7,6 +7,7 @@ import { ouvrir, fermer } from './feuille.js';
 import { peaSerie, peaResume, peaCinqAns, jourLocal } from './calculs.js';
 import { courbes, euros, finaliser } from './graphiques.js';
 import { dateCourte } from './temps.js';
+import { blocLignes, alertes, ouvrirValeur } from './bourse.js';
 
 const VIDE = { ouverture: null, versements: [], valeurs: [] };
 export const lirePea = () => ({ ...VIDE, ...lire('pea', VIDE) });
@@ -90,10 +91,14 @@ export function rendrePea() {
   }
   const serie = peaSerie(pea);
   const cinq = peaCinqAns(pea.ouverture);
+  const al = alertes();
   const tendance = r.gain == null ? null : r.gain > 0 ? 'hausse' : r.gain < 0 ? 'baisse' : 'stable';
   vider(zone,
     el('div', { class: 'carte-entete' }, el('h3', {}, 'Mon PEA'),
       el('button', { type: 'button', class: 'text-action', onclick: gerer }, 'Modifier')),
+    al.length ? el('div', { class: 'alertes-pea' }, al.map(({ v, niveau }) => el('button', {
+      type: 'button', class: `alerte-courte niveau-${niveau}`, onclick: () => ouvrirValeur(v),
+    }, `${v.variation_jour < 0 ? '▼' : '▲'} ${v.nom} ${v.variation_jour > 0 ? '+' : ''}${v.variation_jour.toLocaleString('fr-FR')} % aujourd’hui`, el('span', {}, '›')))) : null,
     el('div', { class: 'tuiles' },
       el('div', { class: 'tuile' }, el('span', { class: 'tuile-nom' }, 'Versé'), el('span', { class: 'tuile-valeur' }, euros(r.verse))),
       el('div', { class: 'tuile' }, el('span', { class: 'tuile-nom' }, 'Valeur'),
@@ -116,6 +121,7 @@ export function rendrePea() {
         el('span', { class: 'jauge-barre', dataset: { largeur: String(Math.max(1, Math.round(cinq.part * 100))) } })),
       el('small', {}, `Le ${dateCourte(cinq.fin)}`))
       : el('button', { type: 'button', class: 'text-action', onclick: () => formulaire('ouverture') }, 'Indiquer la date d’ouverture pour suivre tes 5 ans'),
+    blocLignes(),
     boutons);
   for (const b of zone.querySelectorAll('.jauge-barre[data-largeur]')) b.style.width = `${b.dataset.largeur}%`;
   finaliser(zone);
@@ -123,5 +129,6 @@ export function rendrePea() {
 
 export function monterPea() {
   addEventListener('pc:donnees', rendrePea);
+  addEventListener('pc:marches', rendrePea);
   rendrePea();
 }

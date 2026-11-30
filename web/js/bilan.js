@@ -7,6 +7,7 @@ import { semaine, serieJours, calendrier, lecturesParTheme, peaResume, parisStat
 import { barres, calendrierCases, euros, finaliser } from './graphiques.js';
 import { lirePea } from './pea.js';
 import { lireParis } from './paris.js';
+import { bandeauAlertes } from './bourse.js';
 
 const tuile = (nom, valeur, detail, classe = '') => el('div', { class: `tuile ${classe}` },
   el('span', { class: 'tuile-nom' }, nom), el('span', { class: 'tuile-valeur' }, valeur),
@@ -34,7 +35,9 @@ export function rendreBilan() {
   const moinsLus = themes.filter((t) => t.n === Math.min(...themes.map((x) => x.n))).map((t) => t.nom);
   const mots = Object.entries(lire('mots', {})).sort((a, b) => (b[1].jour ?? '').localeCompare(a[1].jour ?? ''));
 
+  const bourse = bandeauAlertes();
   vider(zone,
+    bourse ? el('section', { class: 'carte' }, bourse) : null,
     el('section', { class: 'carte' },
       el('div', { class: 'carte-entete' }, el('h3', {}, 'Ta semaine')),
       el('div', { class: 'tuiles tuiles-4' },
@@ -61,7 +64,7 @@ export function rendreBilan() {
 }
 
 export function monterBilan() {
-  for (const ev of ['pc:donnees', 'pc:lecture']) addEventListener(ev, rendreBilan);
+  for (const ev of ['pc:donnees', 'pc:lecture', 'pc:marches']) addEventListener(ev, rendreBilan);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rendreBilan(); });
   rendreBilan();
 }

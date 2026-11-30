@@ -6,6 +6,7 @@
     python3 centrale.py --tester-sources   teste chaque flux RSS de sources.toml
     python3 centrale.py --lister-modeles   liste les modèles Gemini « flash-lite » disponibles avec ta clé
     python3 centrale.py --chercher-flux https://site.fr   trouve les flux RSS d'un site et les teste
+    python3 centrale.py --tester-marches   teste la récupération des cours de bourse
 """
 from __future__ import annotations
 
@@ -18,7 +19,8 @@ from pathlib import Path
 
 from actus.config import (CleManquante, ConfigInvalide, charger_reglages, charger_sources, lire_cle)
 from actus.flux import Article, analyser_flux, telecharger, trouver_flux
-from actus.ia import QuotaAtteint, ReponseInvalide, creer_resumeur
+from actus.ia import QuotaAtteint, ReponseInvalide, creer_appel, creer_resumeur
+from actus.marches import charger_valeurs, creer_analyste, lire_cours, url_cours
 from actus.pipeline import executer
 
 ICI = Path(__file__).resolve().parent
@@ -40,11 +42,18 @@ def une_fois() -> int:
         probleme(str(e))
         return 1
     try:
-        resumeur = creer_resumeur(reglages, lire_cle(ICI / "cle.env", reglages.fournisseur))
+        valeurs = charger_valeurs(ICI / "marches.toml")
+    except ConfigInvalide as e:
+        probleme(f"{e} La bourse est ignorée pour ce passage.")
+        valeurs = []
+    try:
+        cle = lire_cle(ICI / "cle.env", reglages.fournisseur)
+        resumeur = creer_resumeur(reglages, cle)
+        analyste = creer_analyste(creer_appel(reglages, cle))
     except CleManquante as e:
         probleme(f"{e} Les actus s'affichent quand même, sans condensé.",
                  "relance : sudo ./installation/installer.sh")
-        resumeur = None
+        resumeur = analyste = None
 
     reglages.archive.parent.mkdir(parents=True, exist_ok=True)
     with open(reglages.archive.parent / ".verrou", "w") as verrou:
@@ -53,7 +62,8 @@ def une_fois() -> int:
         except BlockingIOError:
             print("Un passage est déjà en cours, rien à faire.", flush=True)
             return 0
-        b = executer(reglages, sources, resumeur, datetime.now(timezone.utc).replace(microsecond=0))
+        b = executer(reglages, sources, resumeur, datetime.now(timezone.utc).replace(microsecond=0),
+                     valeurs=valeurs, analyste=analyste)
 
     for e in b.erreurs:
         print(f"  ! {e}", flush=True)
@@ -200,6 +210,28 @@ def chercher_flux(adresse: str) -> int:
     return 0
 
 
+def tester_marches() -> int:
+    from actus.pipeline import telecharger_cours_web
+    try:
+        valeurs = charger_valeurs(ICI / "marches.toml")
+    except ConfigInvalide as e:
+        probleme(str(e))
+        return 1
+    if not valeurs:
+        probleme("marches.toml est vide ou absent", "relance : sudo ./installation/installer.sh")
+        return 1
+    rates = []
+    for v in valeurs:
+        try:
+            c = lire_cours(telecharger_cours_web(url_cours(v.symbole)))
+            ok(f"{v.nom} ({v.symbole}) : {c['prix']} {c['devise']}, {c['variation_jour']:+.2f} % aujourd'hui")
+        except Exception as e:
+            rates.append(v.symbole)
+            probleme(f"{v.nom} ({v.symbole}) : {e}", "symbole à corriger dans marches.toml (voir finance.yahoo.com)")
+    print(f"\n{len(valeurs) - len(rates)}/{len(valeurs)} valeurs OK.")
+    return 1 if len(rates) == len(valeurs) else 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Programme des condensés de la page centrale.")
     g = p.add_mutually_exclusive_group(required=True)
@@ -208,6 +240,7 @@ def main() -> int:
     g.add_argument("--tester-sources", action="store_true", help="teste chaque flux de sources.toml")
     g.add_argument("--lister-modeles", action="store_true", help="liste les modèles Gemini disponibles")
     g.add_argument("--chercher-flux", metavar="ADRESSE", help="trouve et teste les flux RSS d'un site")
+    g.add_argument("--tester-marches", action="store_true", help="teste la récupération des cours de bourse")
     a = p.parse_args()
     if a.une_fois:
         return une_fois()
@@ -217,6 +250,8 @@ def main() -> int:
         return lister_modeles()
     if a.chercher_flux:
         return chercher_flux(a.chercher_flux)
+    if a.tester_marches:
+        return tester_marches()
     return tester_sources()
 
 

@@ -1,0 +1,729 @@
+{
+ "genere_le": "2026-12-01T16:00:00+00:00",
+ "valeurs": [
+  {
+   "nom": "TotalEnergies",
+   "symbole": "TTE.PA",
+   "type": "action",
+   "mots": [
+    "TotalEnergies",
+    "Total"
+   ],
+   "seuil": 3.0,
+   "prix": 60.81,
+   "devise": "EUR",
+   "jour": "2026-12-01",
+   "variation_jour": -4.51,
+   "variation_5j": -3.58,
+   "variation_1m": 1.45,
+   "historique": [
+    {
+     "date": "2026-10-21",
+     "close": 59.81
+    },
+    {
+     "date": "2026-10-22",
+     "close": 59.98
+    },
+    {
+     "date": "2026-10-23",
+     "close": 59.94
+    },
+    {
+     "date": "2026-10-26",
+     "close": 60.19
+    },
+    {
+     "date": "2026-10-27",
+     "close": 60.46
+    },
+    {
+     "date": "2026-10-28",
+     "close": 60.05
+    },
+    {
+     "date": "2026-10-29",
+     "close": 59.59
+    },
+    {
+     "date": "2026-10-30",
+     "close": 60.11
+    },
+    {
+     "date": "2026-11-02",
+     "close": 59.94
+    },
+    {
+     "date": "2026-11-03",
+     "close": 59.74
+    },
+    {
+     "date": "2026-11-04",
+     "close": 60.45
+    },
+    {
+     "date": "2026-11-05",
+     "close": 60.54
+    },
+    {
+     "date": "2026-11-06",
+     "close": 61.07
+    },
+    {
+     "date": "2026-11-09",
+     "close": 61.16
+    },
+    {
+     "date": "2026-11-10",
+     "close": 61.45
+    },
+    {
+     "date": "2026-11-11",
+     "close": 61.15
+    },
+    {
+     "date": "2026-11-12",
+     "close": 61.43
+    },
+    {
+     "date": "2026-11-13",
+     "close": 62.01
+    },
+    {
+     "date": "2026-11-16",
+     "close": 62.16
+    },
+    {
+     "date": "2026-11-17",
+     "close": 62.59
+    },
+    {
+     "date": "2026-11-18",
+     "close": 62.93
+    },
+    {
+     "date": "2026-11-19",
+     "close": 62.5
+    },
+    {
+     "date": "2026-11-20",
+     "close": 62.95
+    },
+    {
+     "date": "2026-11-23",
+     "close": 63.19
+    },
+    {
+     "date": "2026-11-24",
+     "close": 63.07
+    },
+    {
+     "date": "2026-11-25",
+     "close": 62.6
+    },
+    {
+     "date": "2026-11-26",
+     "close": 63.18
+    },
+    {
+     "date": "2026-11-27",
+     "close": 63.28
+    },
+    {
+     "date": "2026-11-30",
+     "close": 63.68
+    },
+    {
+     "date": "2026-12-01",
+     "close": 60.81
+    }
+   ],
+   "dividende_du_jour": null,
+   "analyse": {
+    "cause": "Le prix du pétrole a chuté de 6 % après l'annonce d'une hausse de production de l'OPEP.",
+    "nature": "ponctuelle",
+    "pour": [
+     "L'entreprise reste très rentable et verse un dividende élevé.",
+     "La baisse vient du pétrole, pas d'un problème propre à Total."
+    ],
+    "contre": [
+     "Si le pétrole reste bas plusieurs mois, les bénéfices baisseront.",
+     "Mettre beaucoup sur une seule action augmente ton risque."
+    ],
+    "a_retenir": "Une baisse d'un jour ne dit pas grand-chose : si tu investis chaque mois, garde ton rythme plutôt que de deviner le bon moment.",
+    "confiance": "moyenne"
+   },
+   "articles": [
+    "x5"
+   ]
+  },
+  {
+   "nom": "Amundi MSCI World (CW8)",
+   "symbole": "CW8.PA",
+   "type": "etf",
+   "mots": [
+    "MSCI World",
+    "CW8"
+   ],
+   "seuil": 2.0,
+   "prix": 562.72,
+   "devise": "EUR",
+   "jour": "2026-12-01",
+   "variation_jour": -0.15,
+   "variation_5j": 0.79,
+   "variation_1m": 6.75,
+   "historique": [
+    {
+     "date": "2026-10-21",
+     "close": 518.81
+    },
+    {
+     "date": "2026-10-22",
+     "close": 516.25
+    },
+    {
+     "date": "2026-10-23",
+     "close": 516.73
+    },
+    {
+     "date": "2026-10-26",
+     "close": 514.71
+    },
+    {
+     "date": "2026-10-27",
+     "close": 511.8
+    },
+    {
+     "date": "2026-10-28",
+     "close": 512.32
+    },
+    {
+     "date": "2026-10-29",
+     "close": 518.14
+    },
+    {
+     "date": "2026-10-30",
+     "close": 522.81
+    },
+    {
+     "date": "2026-11-02",
+     "close": 527.15
+    },
+    {
+     "date": "2026-11-03",
+     "close": 525.8
+    },
+    {
+     "date": "2026-11-04",
+     "close": 527.76
+    },
+    {
+     "date": "2026-11-05",
+     "close": 526.99
+    },
+    {
+     "date": "2026-11-06",
+     "close": 525.12
+    },
+    {
+     "date": "2026-11-09",
+     "close": 522.56
+    },
+    {
+     "date": "2026-11-10",
+     "close": 521.14
+    },
+    {
+     "date": "2026-11-11",
+     "close": 527.16
+    },
+    {
+     "date": "2026-11-12",
+     "close": 532.21
+    },
+    {
+     "date": "2026-11-13",
+     "close": 537.07
+    },
+    {
+     "date": "2026-11-16",
+     "close": 541.91
+    },
+    {
+     "date": "2026-11-17",
+     "close": 540.21
+    },
+    {
+     "date": "2026-11-18",
+     "close": 539.78
+    },
+    {
+     "date": "2026-11-19",
+     "close": 542.77
+    },
+    {
+     "date": "2026-11-20",
+     "close": 546.92
+    },
+    {
+     "date": "2026-11-23",
+     "close": 552.44
+    },
+    {
+     "date": "2026-11-24",
+     "close": 558.29
+    },
+    {
+     "date": "2026-11-25",
+     "close": 555.35
+    },
+    {
+     "date": "2026-11-26",
+     "close": 558.2
+    },
+    {
+     "date": "2026-11-27",
+     "close": 561.79
+    },
+    {
+     "date": "2026-11-30",
+     "close": 563.54
+    },
+    {
+     "date": "2026-12-01",
+     "close": 562.72
+    }
+   ],
+   "dividende_du_jour": null,
+   "analyse": null,
+   "articles": []
+  },
+  {
+   "nom": "Sanofi",
+   "symbole": "SAN.PA",
+   "type": "action",
+   "mots": [
+    "Sanofi"
+   ],
+   "seuil": 3.0,
+   "prix": 89.86,
+   "devise": "EUR",
+   "jour": "2026-12-01",
+   "variation_jour": -4.18,
+   "variation_5j": -4.93,
+   "variation_1m": -3.04,
+   "historique": [
+    {
+     "date": "2026-10-21",
+     "close": 88.39
+    },
+    {
+     "date": "2026-10-22",
+     "close": 89.0
+    },
+    {
+     "date": "2026-10-23",
+     "close": 89.7
+    },
+    {
+     "date": "2026-10-26",
+     "close": 90.67
+    },
+    {
+     "date": "2026-10-27",
+     "close": 91.29
+    },
+    {
+     "date": "2026-10-28",
+     "close": 92.24
+    },
+    {
+     "date": "2026-10-29",
+     "close": 91.56
+    },
+    {
+     "date": "2026-10-30",
+     "close": 91.68
+    },
+    {
+     "date": "2026-11-02",
+     "close": 92.68
+    },
+    {
+     "date": "2026-11-03",
+     "close": 93.14
+    },
+    {
+     "date": "2026-11-04",
+     "close": 94.07
+    },
+    {
+     "date": "2026-11-05",
+     "close": 93.53
+    },
+    {
+     "date": "2026-11-06",
+     "close": 93.66
+    },
+    {
+     "date": "2026-11-09",
+     "close": 93.37
+    },
+    {
+     "date": "2026-11-10",
+     "close": 93.64
+    },
+    {
+     "date": "2026-11-11",
+     "close": 93.97
+    },
+    {
+     "date": "2026-11-12",
+     "close": 93.24
+    },
+    {
+     "date": "2026-11-13",
+     "close": 92.9
+    },
+    {
+     "date": "2026-11-16",
+     "close": 92.67
+    },
+    {
+     "date": "2026-11-17",
+     "close": 93.63
+    },
+    {
+     "date": "2026-11-18",
+     "close": 94.32
+    },
+    {
+     "date": "2026-11-19",
+     "close": 93.86
+    },
+    {
+     "date": "2026-11-20",
+     "close": 94.61
+    },
+    {
+     "date": "2026-11-23",
+     "close": 94.11
+    },
+    {
+     "date": "2026-11-24",
+     "close": 94.52
+    },
+    {
+     "date": "2026-11-25",
+     "close": 94.01
+    },
+    {
+     "date": "2026-11-26",
+     "close": 93.26
+    },
+    {
+     "date": "2026-11-27",
+     "close": 94.14
+    },
+    {
+     "date": "2026-11-30",
+     "close": 93.78
+    },
+    {
+     "date": "2026-12-01",
+     "close": 89.86
+    }
+   ],
+   "dividende_du_jour": 3.92,
+   "analyse": {
+    "cause": "Sanofi a détaché son dividende ce matin (3,92 € par action).",
+    "nature": "mecanique",
+    "pour": [],
+    "contre": [],
+    "a_retenir": "Le jour du dividende, le cours baisse d'à peu près le montant versé : ta richesse ne change pas, tu reçois l'argent sur ton PEA.",
+    "confiance": "bonne"
+   },
+   "articles": []
+  },
+  {
+   "nom": "CAC 40",
+   "symbole": "^FCHI",
+   "type": "indice",
+   "mots": [
+    "CAC 40"
+   ],
+   "seuil": 1.5,
+   "prix": 7860.16,
+   "devise": "EUR",
+   "jour": "2026-12-01",
+   "variation_jour": -1.6,
+   "variation_5j": -0.93,
+   "variation_1m": 2.25,
+   "historique": [
+    {
+     "date": "2026-10-21",
+     "close": 7652.19
+    },
+    {
+     "date": "2026-10-22",
+     "close": 7709.11
+    },
+    {
+     "date": "2026-10-23",
+     "close": 7714.51
+    },
+    {
+     "date": "2026-10-26",
+     "close": 7685.45
+    },
+    {
+     "date": "2026-10-27",
+     "close": 7616.35
+    },
+    {
+     "date": "2026-10-28",
+     "close": 7648.77
+    },
+    {
+     "date": "2026-10-29",
+     "close": 7651.87
+    },
+    {
+     "date": "2026-10-30",
+     "close": 7699.27
+    },
+    {
+     "date": "2026-11-02",
+     "close": 7687.43
+    },
+    {
+     "date": "2026-11-03",
+     "close": 7736.66
+    },
+    {
+     "date": "2026-11-04",
+     "close": 7709.22
+    },
+    {
+     "date": "2026-11-05",
+     "close": 7763.48
+    },
+    {
+     "date": "2026-11-06",
+     "close": 7806.93
+    },
+    {
+     "date": "2026-11-09",
+     "close": 7801.31
+    },
+    {
+     "date": "2026-11-10",
+     "close": 7815.09
+    },
+    {
+     "date": "2026-11-11",
+     "close": 7851.36
+    },
+    {
+     "date": "2026-11-12",
+     "close": 7811.0
+    },
+    {
+     "date": "2026-11-13",
+     "close": 7827.19
+    },
+    {
+     "date": "2026-11-16",
+     "close": 7882.78
+    },
+    {
+     "date": "2026-11-17",
+     "close": 7853.69
+    },
+    {
+     "date": "2026-11-18",
+     "close": 7909.2
+    },
+    {
+     "date": "2026-11-19",
+     "close": 7946.48
+    },
+    {
+     "date": "2026-11-20",
+     "close": 8009.14
+    },
+    {
+     "date": "2026-11-23",
+     "close": 7990.82
+    },
+    {
+     "date": "2026-11-24",
+     "close": 7933.78
+    },
+    {
+     "date": "2026-11-25",
+     "close": 7989.36
+    },
+    {
+     "date": "2026-11-26",
+     "close": 8046.05
+    },
+    {
+     "date": "2026-11-27",
+     "close": 8045.28
+    },
+    {
+     "date": "2026-11-30",
+     "close": 7987.97
+    },
+    {
+     "date": "2026-12-01",
+     "close": 7860.16
+    }
+   ],
+   "dividende_du_jour": null,
+   "analyse": null,
+   "articles": []
+  },
+  {
+   "nom": "Orange",
+   "symbole": "ORA.PA",
+   "type": "action",
+   "mots": [
+    "Orange"
+   ],
+   "seuil": 3.0,
+   "prix": 14.07,
+   "devise": "EUR",
+   "jour": "2026-12-01",
+   "variation_jour": 1.37,
+   "variation_5j": 1.01,
+   "variation_1m": 2.33,
+   "historique": [
+    {
+     "date": "2026-10-21",
+     "close": 13.98
+    },
+    {
+     "date": "2026-10-22",
+     "close": 13.91
+    },
+    {
+     "date": "2026-10-23",
+     "close": 13.98
+    },
+    {
+     "date": "2026-10-26",
+     "close": 13.89
+    },
+    {
+     "date": "2026-10-27",
+     "close": 13.92
+    },
+    {
+     "date": "2026-10-28",
+     "close": 13.92
+    },
+    {
+     "date": "2026-10-29",
+     "close": 13.82
+    },
+    {
+     "date": "2026-10-30",
+     "close": 13.85
+    },
+    {
+     "date": "2026-11-02",
+     "close": 13.75
+    },
+    {
+     "date": "2026-11-03",
+     "close": 13.76
+    },
+    {
+     "date": "2026-11-04",
+     "close": 13.67
+    },
+    {
+     "date": "2026-11-05",
+     "close": 13.58
+    },
+    {
+     "date": "2026-11-06",
+     "close": 13.59
+    },
+    {
+     "date": "2026-11-09",
+     "close": 13.71
+    },
+    {
+     "date": "2026-11-10",
+     "close": 13.63
+    },
+    {
+     "date": "2026-11-11",
+     "close": 13.58
+    },
+    {
+     "date": "2026-11-12",
+     "close": 13.64
+    },
+    {
+     "date": "2026-11-13",
+     "close": 13.79
+    },
+    {
+     "date": "2026-11-16",
+     "close": 13.84
+    },
+    {
+     "date": "2026-11-17",
+     "close": 13.84
+    },
+    {
+     "date": "2026-11-18",
+     "close": 14.0
+    },
+    {
+     "date": "2026-11-19",
+     "close": 13.9
+    },
+    {
+     "date": "2026-11-20",
+     "close": 14.03
+    },
+    {
+     "date": "2026-11-23",
+     "close": 14.0
+    },
+    {
+     "date": "2026-11-24",
+     "close": 13.93
+    },
+    {
+     "date": "2026-11-25",
+     "close": 13.85
+    },
+    {
+     "date": "2026-11-26",
+     "close": 13.82
+    },
+    {
+     "date": "2026-11-27",
+     "close": 13.94
+    },
+    {
+     "date": "2026-11-30",
+     "close": 13.88
+    },
+    {
+     "date": "2026-12-01",
+     "close": 14.07
+    }
+   ],
+   "dividende_du_jour": null,
+   "analyse": null,
+   "articles": []
+  }
+ ]
+}

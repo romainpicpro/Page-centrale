@@ -9,6 +9,7 @@ import { monterFinances } from './finances.js';
 import { monterPea } from './pea.js';
 import { monterParis } from './paris.js';
 import { monterBilan } from './bilan.js';
+import { monterBourse } from './bourse.js';
 
 // ── Thème : suit le téléphone, sauf si on a choisi avec ◐ ──
 const sombreSysteme = matchMedia('(prefers-color-scheme: dark)');
@@ -75,6 +76,7 @@ function demarrer() {
   monterPea();
   monterParis();
   monterBilan();
+  monterBourse();
   addEventListener('pc:donnees', () => rendreFil());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) chargerActus({ siVieux: true }); });
 

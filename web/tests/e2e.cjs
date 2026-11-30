@@ -21,6 +21,10 @@ const serveur = http.createServer((req, res) => {
     if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return fs.createReadStream(f).pipe(res);
   }
+  if (p === '/data/marches.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(fs.readFileSync(path.join(__dirname, 'exemples/marches.json')));
+  }
   if (p === '/data/actus.json') {
     if (!actusJson) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(actusJson);
@@ -114,6 +118,44 @@ cas('bilan : la lecture et le mot touché apparaissent', async (p) => {
   assert.match(await p.textContent('#bilan-contenu'), /Actus lues\s*1/);
   assert.match(await p.textContent('#bilan-contenu'), /RCE/);
   assert.equal(await p.locator('#bilan-contenu .jour-case.n4').count() >= 1, true);
+});
+
+cas('bourse : mes lignes, alertes, analyse, dividende, estimation', async (p) => {
+  await p.click('#mobile-nav [data-target="finances"]');
+  await p.click('#pea >> text=Commencer');
+  await p.fill('#f-date', '2026-08-27');
+  await p.click('.formulaire button[type=submit]'); await p.waitForTimeout(700);
+  // sans lignes : seule l'alerte du CAC 40 (indice suivi pour tout le monde)
+  await p.click('#pea >> text=Choisir mes lignes');
+  await p.fill('.feuille .search-input', 'total');
+  await p.check('input[aria-label="TotalEnergies"]');
+  await p.fill('input[aria-label="Nombre de parts de TotalEnergies"]', '10');
+  await p.press('input[aria-label="Nombre de parts de TotalEnergies"]', 'Tab');
+  await p.fill('.feuille .search-input', 'sanofi');
+  await p.check('input[aria-label="Sanofi"]');
+  await p.click('.feuille >> text=Enregistrer'); await p.waitForTimeout(800);
+  const alertes = await p.locator('#pea .alerte-courte').allTextContents();
+  assert.equal(alertes.length, 3);                       // Total, Sanofi, CAC 40
+  assert.match(alertes[0], /TotalEnergies -4,51 %/);
+  // pas toutes les parts indiquées → pas d'estimation trompeuse
+  assert.equal(await p.locator('#pea .estimation').count(), 0);
+  // fiche Total : analyse prudente + avertissement + actu liée
+  await p.click('#pea .ligne-bourse >> text=TotalEnergies'); await p.waitForTimeout(700);
+  const fiche = await p.textContent('#feuille');
+  assert.match(fiche, /OPEP/); assert.match(fiche, /Cause plutôt passagère/);
+  assert.match(fiche, /pas un conseil en investissement/);
+  assert.doesNotMatch(fiche, /achète|vends/i);
+  await p.goBack(); await p.waitForTimeout(800);
+  // fiche Sanofi : baisse mécanique due au dividende
+  await p.click('#pea .ligne-bourse >> text=Sanofi'); await p.waitForTimeout(700);
+  assert.match(await p.textContent('#feuille'), /Baisse mécanique/);
+  await p.goBack(); await p.waitForTimeout(800);
+  // l'onglet Invest affiche le bandeau
+  await p.click('#mobile-nav [data-target="actus"]');
+  await p.click('.tab[data-onglet="invest"]');
+  assert.equal(await p.locator('#feed .bandeau-bourse .alerte-bourse').count(), 3);
+  // la liste des lignes n'est jamais envoyée au serveur : elle reste dans le navigateur
+  assert.ok(await p.evaluate(() => localStorage.getItem('pc.lignes').includes('TTE.PA')));
 });
 
 cas('titre_malveillant_affiche_en_texte', async (p) => {

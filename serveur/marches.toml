@@ -1,0 +1,303 @@
+# ─────────────────────────────────────────────────────────────
+#  LES VALEURS SUIVIES PAR LE SERVEUR (cours mis à jour toutes les heures)
+# ─────────────────────────────────────────────────────────────
+#  Le serveur suit TOUTES ces valeurs, pas seulement les tiennes :
+#  la page publique ne révèle donc pas ce que tu possèdes.
+#  Tes lignes à toi, tu les choisis dans l'appli (elles restent dans ton navigateur).
+#
+#  Pour AJOUTER une valeur : copie un bloc, change le nom, le symbole Yahoo
+#  (ex. TTE.PA pour TotalEnergies à Paris) et les mots qui la désignent dans les actus.
+#  type = "action", "etf" ou "indice".
+#  Vérifie ensuite :  python3 ~/centrale/centrale.py --tester-marches
+# ─────────────────────────────────────────────────────────────
+
+[[valeur]]
+nom = "CAC 40"
+symbole = "^FCHI"
+type = "indice"
+mots = ["CAC 40", "CAC40", "Bourse de Paris"]
+
+# ── ETF courants dans un PEA ──
+[[valeur]]
+nom = "Amundi MSCI World (CW8)"
+symbole = "CW8.PA"
+type = "etf"
+mots = ["MSCI World", "CW8"]
+
+[[valeur]]
+nom = "Amundi MSCI World (EWLD)"
+symbole = "EWLD.PA"
+type = "etf"
+mots = ["MSCI World", "EWLD"]
+
+[[valeur]]
+nom = "iShares MSCI World PEA (WPEA)"
+symbole = "WPEA.PA"
+type = "etf"
+mots = ["MSCI World", "WPEA"]
+
+[[valeur]]
+nom = "BNP S&P 500 (ESE)"
+symbole = "ESE.PA"
+type = "etf"
+mots = ["S&P 500", "S&P500"]
+
+[[valeur]]
+nom = "Amundi S&P 500 (PE500)"
+symbole = "PE500.PA"
+type = "etf"
+mots = ["S&P 500", "S&P500"]
+
+[[valeur]]
+nom = "Amundi Nasdaq-100 (PUST)"
+symbole = "PUST.PA"
+type = "etf"
+mots = ["Nasdaq"]
+
+[[valeur]]
+nom = "Amundi MSCI Emerging (PAEEM)"
+symbole = "PAEEM.PA"
+type = "etf"
+mots = ["émergents", "MSCI Emerging"]
+
+# ── Actions du CAC 40 ──
+
+[[valeur]]
+nom = "Accor"
+symbole = "AC.PA"
+type = "action"
+mots = ["Accor"]
+
+[[valeur]]
+nom = "Air Liquide"
+symbole = "AI.PA"
+type = "action"
+mots = ["Air Liquide"]
+
+[[valeur]]
+nom = "Airbus"
+symbole = "AIR.PA"
+type = "action"
+mots = ["Airbus"]
+
+[[valeur]]
+nom = "ArcelorMittal"
+symbole = "MT.AS"
+type = "action"
+mots = ["ArcelorMittal"]
+
+[[valeur]]
+nom = "AXA"
+symbole = "CS.PA"
+type = "action"
+mots = ["AXA"]
+
+[[valeur]]
+nom = "BNP Paribas"
+symbole = "BNP.PA"
+type = "action"
+mots = ["BNP Paribas", "BNP"]
+
+[[valeur]]
+nom = "Bouygues"
+symbole = "EN.PA"
+type = "action"
+mots = ["Bouygues"]
+
+[[valeur]]
+nom = "Bureau Veritas"
+symbole = "BVI.PA"
+type = "action"
+mots = ["Bureau Veritas"]
+
+[[valeur]]
+nom = "Capgemini"
+symbole = "CAP.PA"
+type = "action"
+mots = ["Capgemini"]
+
+[[valeur]]
+nom = "Carrefour"
+symbole = "CA.PA"
+type = "action"
+mots = ["Carrefour"]
+
+[[valeur]]
+nom = "Crédit Agricole"
+symbole = "ACA.PA"
+type = "action"
+mots = ["Crédit Agricole"]
+
+[[valeur]]
+nom = "Danone"
+symbole = "BN.PA"
+type = "action"
+mots = ["Danone"]
+
+[[valeur]]
+nom = "Dassault Systèmes"
+symbole = "DSY.PA"
+type = "action"
+mots = ["Dassault Systèmes"]
+
+[[valeur]]
+nom = "Edenred"
+symbole = "EDEN.PA"
+type = "action"
+mots = ["Edenred"]
+
+[[valeur]]
+nom = "Engie"
+symbole = "ENGI.PA"
+type = "action"
+mots = ["Engie"]
+
+[[valeur]]
+nom = "EssilorLuxottica"
+symbole = "EL.PA"
+type = "action"
+mots = ["EssilorLuxottica", "Essilor"]
+
+[[valeur]]
+nom = "Eurofins"
+symbole = "ERF.PA"
+type = "action"
+mots = ["Eurofins"]
+
+[[valeur]]
+nom = "Hermès"
+symbole = "RMS.PA"
+type = "action"
+mots = ["Hermès"]
+
+[[valeur]]
+nom = "Kering"
+symbole = "KER.PA"
+type = "action"
+mots = ["Kering"]
+
+[[valeur]]
+nom = "L'Oréal"
+symbole = "OR.PA"
+type = "action"
+mots = ["L'Oréal", "Oréal"]
+
+[[valeur]]
+nom = "Legrand"
+symbole = "LR.PA"
+type = "action"
+mots = ["Legrand"]
+
+[[valeur]]
+nom = "LVMH"
+symbole = "MC.PA"
+type = "action"
+mots = ["LVMH"]
+
+[[valeur]]
+nom = "Michelin"
+symbole = "ML.PA"
+type = "action"
+mots = ["Michelin"]
+
+[[valeur]]
+nom = "Orange"
+symbole = "ORA.PA"
+type = "action"
+mots = ["Orange"]
+
+[[valeur]]
+nom = "Pernod Ricard"
+symbole = "RI.PA"
+type = "action"
+mots = ["Pernod Ricard", "Pernod"]
+
+[[valeur]]
+nom = "Publicis"
+symbole = "PUB.PA"
+type = "action"
+mots = ["Publicis"]
+
+[[valeur]]
+nom = "Renault"
+symbole = "RNO.PA"
+type = "action"
+mots = ["Renault"]
+
+[[valeur]]
+nom = "Safran"
+symbole = "SAF.PA"
+type = "action"
+mots = ["Safran"]
+
+[[valeur]]
+nom = "Saint-Gobain"
+symbole = "SGO.PA"
+type = "action"
+mots = ["Saint-Gobain"]
+
+[[valeur]]
+nom = "Sanofi"
+symbole = "SAN.PA"
+type = "action"
+mots = ["Sanofi"]
+
+[[valeur]]
+nom = "Schneider Electric"
+symbole = "SU.PA"
+type = "action"
+mots = ["Schneider"]
+
+[[valeur]]
+nom = "Société Générale"
+symbole = "GLE.PA"
+type = "action"
+mots = ["Société Générale", "SocGen"]
+
+[[valeur]]
+nom = "Stellantis"
+symbole = "STLAP.PA"
+type = "action"
+mots = ["Stellantis"]
+
+[[valeur]]
+nom = "STMicroelectronics"
+symbole = "STMPA.PA"
+type = "action"
+mots = ["STMicro"]
+
+[[valeur]]
+nom = "Teleperformance"
+symbole = "TEP.PA"
+type = "action"
+mots = ["Teleperformance"]
+
+[[valeur]]
+nom = "Thales"
+symbole = "HO.PA"
+type = "action"
+mots = ["Thales"]
+
+[[valeur]]
+nom = "TotalEnergies"
+symbole = "TTE.PA"
+type = "action"
+mots = ["TotalEnergies", "Total"]
+
+[[valeur]]
+nom = "Unibail-Rodamco-Westfield"
+symbole = "URW.PA"
+type = "action"
+mots = ["Unibail", "URW"]
+
+[[valeur]]
+nom = "Veolia"
+symbole = "VIE.PA"
+type = "action"
+mots = ["Veolia"]
+
+[[valeur]]
+nom = "Vinci"
+symbole = "DG.PA"
+type = "action"
+mots = ["Vinci"]

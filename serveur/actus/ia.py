@@ -140,36 +140,42 @@ def _demande(article: Article, texte: str) -> str:
             f"Article :\n{(texte or article.extrait)[:MAX_TEXTE]}")
 
 
-def creer_resumeur(reglages: Reglages, cle: str,
-                   envoyer: Callable = poster_json) -> Callable[[Article, str], dict]:
+def creer_appel(reglages: Reglages, cle: str, envoyer: Callable = poster_json) -> Callable[[str, str, dict], object]:
+    """Renvoie appeler(consigne, demande, schema_gemini) -> objet JSON de la réponse."""
     if reglages.fournisseur == "gemini":
         url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
                f"{reglages.modele}:generateContent")
 
-        def resumer(article: Article, texte: str) -> dict:
-            corps = {"systemInstruction": {"parts": [{"text": CONSIGNE}]},
-                     "contents": [{"role": "user", "parts": [{"text": _demande(article, texte)}]}],
+        def appeler(consigne: str, demande: str, schema: dict):
+            corps = {"systemInstruction": {"parts": [{"text": consigne}]},
+                     "contents": [{"role": "user", "parts": [{"text": demande}]}],
                      "generationConfig": {"responseMimeType": "application/json",
-                                          "responseSchema": SCHEMA_GEMINI, "temperature": 0.3}}
+                                          "responseSchema": schema, "temperature": 0.3}}
             rep = envoyer(url, {"x-goog-api-key": cle}, corps)
             try:
                 brut = rep["candidates"][0]["content"]["parts"][0]["text"]
             except (KeyError, IndexError, TypeError):
-                raise ReponseInvalide("réponse Gemini vide (article peut-être bloqué)") from None
-            return valider_condense(_json_dans(brut))
-        return resumer
+                raise ReponseInvalide("réponse Gemini vide (contenu peut-être bloqué)") from None
+            return _json_dans(brut)
+        return appeler
 
     if reglages.fournisseur == "claude":
-        def resumer(article: Article, texte: str) -> dict:
-            corps = {"model": reglages.modele, "max_tokens": 800, "system": CONSIGNE,
-                     "messages": [{"role": "user", "content": _demande(article, texte)}]}
+        def appeler(consigne: str, demande: str, schema: dict):
+            corps = {"model": reglages.modele, "max_tokens": 900, "system": consigne,
+                     "messages": [{"role": "user", "content": demande}]}
             rep = envoyer("https://api.anthropic.com/v1/messages",
                           {"x-api-key": cle, "anthropic-version": "2023-06-01"}, corps)
             try:
                 brut = "".join(b["text"] for b in rep["content"] if b.get("type") == "text")
             except (KeyError, TypeError):
                 raise ReponseInvalide("réponse Claude vide") from None
-            return valider_condense(_json_dans(brut))
-        return resumer
+            return _json_dans(brut)
+        return appeler
 
     raise ConfigInvalide(f"fournisseur inconnu : {reglages.fournisseur}")
+
+
+def creer_resumeur(reglages: Reglages, cle: str,
+                   envoyer: Callable = poster_json) -> Callable[[Article, str], dict]:
+    appeler = creer_appel(reglages, cle, envoyer)
+    return lambda article, texte: valider_condense(appeler(CONSIGNE, _demande(article, texte), SCHEMA_GEMINI))
