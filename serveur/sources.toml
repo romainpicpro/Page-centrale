@@ -36,19 +36,19 @@ url = "https://www.it-connect.fr/feed/"
 
 # ── Investissement ──
 [[source]]
-nom = "Les Échos"
+nom = "ABC Bourse"
 onglet = "invest"
-url = "https://syndication.lesechos.fr/rss/rss_finance-marches.xml"
+url = "https://www.abcbourse.com/rss/chroniquesrss"
 
 [[source]]
 nom = "MoneyVox"
 onglet = "invest"
-url = "https://www.moneyvox.fr/actu/rss.xml"
+url = "https://www.moneyvox.fr/actu/rss.php"
 
 [[source]]
-nom = "Zonebourse"
+nom = "ABC Bourse"
 onglet = "invest"
-url = "https://www.zonebourse.com/rss/"
+url = "https://www.abcbourse.com/rss/displaynewsrss"
 
 # ── Sport ──
 [[source]]
