@@ -1,0 +1,17 @@
+[Unit]
+Description=Page centrale : récupère les actus et écrit les condensés
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@UTILISATEUR@
+WorkingDirectory=@DOSSIER@
+ExecStart=/usr/bin/python3 @DOSSIER@/centrale.py --une-fois
+TimeoutStartSec=15min
+# Protections : le programme ne peut écrire que dans ses deux dossiers
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@DOSSIER@/donnees @WEB@/data

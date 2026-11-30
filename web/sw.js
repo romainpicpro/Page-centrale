@@ -1,9 +1,9 @@
 // Mode hors ligne : la page s'ouvre même sans réseau, avec les dernières actus reçues.
-// ⚠ Change ce numéro à chaque mise à jour des fichiers de la page.
+// Le script d'installation remplace ce numéro à chaque mise à jour.
 const VERSION = 'centrale-v1';
 const COQUILLE = [
   './', 'index.html', 'style.css', 'manifest.json',
-  'js/app.js', 'js/dom.js', 'js/memoire.js', 'js/temps.js', 'js/ressort.js', 'js/feuille.js',
+  'js/theme-init.js', 'js/app.js', 'js/dom.js', 'js/memoire.js', 'js/temps.js', 'js/ressort.js', 'js/feuille.js',
   'js/actus.js', 'js/raccourcis.js', 'js/finances.js',
   'icones/icone-192.png', 'icones/icone-512.png',
 ];
