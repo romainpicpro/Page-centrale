@@ -15,6 +15,8 @@ from .config import Source
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+MEDIA = "{http://search.yahoo.com/mrss/}"
+EXT_IMAGE = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 TAILLE_MAX = 2 * 1024 * 1024
 USER_AGENT = "PageCentrale/1.0 (lecteur RSS personnel)"
 
@@ -28,6 +30,7 @@ class Article:
     lien: str
     date: datetime
     extrait: str
+    image: str = ""  # adresse de l'image d'origine (téléchargée ensuite par le serveur)
 
 
 def telecharger(url: str, timeout: int = 20) -> bytes:
@@ -136,6 +139,50 @@ def _entites_html_en_numeriques(xml: bytes) -> bytes:
     return re.sub(rb"&([A-Za-z][A-Za-z0-9]*);", remplacer, xml)
 
 
+def _url_http(u: str | None) -> str:
+    u = (u or "").strip()
+    return u if u.startswith(("http://", "https://")) else ""
+
+
+def _image_element(el, atom: bool) -> str:
+    """Cherche l'image d'un article dans le flux : enclosure, media:content, media:thumbnail."""
+    if atom:
+        for l in el.findall(f"{ATOM}link"):
+            if l.get("rel") == "enclosure" and (l.get("type") or "").startswith("image/"):
+                return _url_http(l.get("href"))
+    else:
+        for enc in el.findall("enclosure"):
+            url = _url_http(enc.get("url"))
+            if url and ((enc.get("type") or "").startswith("image/") or url.lower().split("?")[0].endswith(EXT_IMAGE)):
+                return url
+    for tag in ("content", "thumbnail"):
+        for m in el.iter(f"{MEDIA}{tag}"):
+            url = _url_http(m.get("url"))
+            if url and (tag == "thumbnail" or m.get("medium") == "image"
+                        or (m.get("type") or "").startswith("image/")
+                        or url.lower().split("?")[0].endswith(EXT_IMAGE)):
+                return url
+    return ""
+
+
+def _image_dans_html(fragment: str) -> str:
+    m = re.search(r"""<img[^>]+src=["']([^"']+)["']""", fragment or "", re.I)
+    return _url_http(m.group(1)) if m else ""
+
+
+def image_page(page_html: bytes) -> str:
+    """L'image de partage d'une page web (balise og:image ou twitter:image)."""
+    texte = page_html[:300_000].decode("utf-8", errors="replace")
+    for prop in ("og:image", "twitter:image"):
+        for m in re.finditer(r"<meta\b[^>]*>", texte, re.I):
+            balise = m.group(0)
+            if re.search(rf"""(property|name)\s*=\s*["']{re.escape(prop)}["']""", balise, re.I):
+                c = re.search(r"""content\s*=\s*["']([^"']+)["']""", balise, re.I)
+                if c and _url_http(html.unescape(c.group(1))):
+                    return html.unescape(c.group(1)).strip()
+    return ""
+
+
 def analyser_flux(xml: bytes, source: Source) -> list[Article]:
     try:
         racine = ET.fromstring(xml)
@@ -153,22 +200,25 @@ def analyser_flux(xml: bytes, source: Source) -> list[Article]:
                     lien = l.get("href")
                     break
             resume = _txt(e, f"{ATOM}summary") or _txt(e, f"{ATOM}content")
+            image = _image_element(e, atom=True) or _image_dans_html(resume)
             articles.append((_txt(e, f"{ATOM}title"), lien,
-                             _txt(e, f"{ATOM}updated") or _txt(e, f"{ATOM}published"), resume))
+                             _txt(e, f"{ATOM}updated") or _txt(e, f"{ATOM}published"), resume, image))
     else:
         for it in racine.iter("item"):
             resume = _txt(it, "description") or _txt(it, CONTENT)
-            articles.append((_txt(it, "title"), _txt(it, "link"), _txt(it, "pubDate"), resume))
+            image = (_image_element(it, atom=False) or _image_dans_html(resume)
+                     or _image_dans_html(_txt(it, CONTENT)))
+            articles.append((_txt(it, "title"), _txt(it, "link"), _txt(it, "pubDate"), resume, image))
 
     resultat = []
-    for titre, lien, date, resume in articles:
+    for titre, lien, date, resume, image in articles:
         titre = texte_brut(titre)
         if not lien.startswith(("http://", "https://")) or not titre:
             continue
         resultat.append(Article(
             id=hashlib.sha1(lien.encode()).hexdigest(),
             onglet=source.onglet, source=source.nom, titre=titre, lien=lien,
-            date=_date(date), extrait=couper(texte_brut(resume), 300)))
+            date=_date(date), extrait=couper(texte_brut(resume), 300), image=image))
     return resultat
 
 

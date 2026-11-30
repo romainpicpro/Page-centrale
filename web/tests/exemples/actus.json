@@ -26,8 +26,10 @@
       "mot": "FortiOS",
       "definition": "Le système qui fait tourner les pare-feu de la marque Fortinet."
      }
-    ]
-   }
+    ],
+    "accroche": "Une faille déjà exploitée : à corriger tout de suite si tu touches à un Fortinet."
+   },
+   "image": "img/x1.jpg"
   },
   {
    "id": "x2",
@@ -45,8 +47,10 @@
     ],
     "bts": true,
     "lien_bts": "Virtualisation.",
-    "lexique": []
-   }
+    "lexique": [],
+    "accroche": "Ce qui change pour tes TP de virtualisation."
+   },
+   "image": "img/x2.jpg"
   },
   {
    "id": "x3",
@@ -56,7 +60,8 @@
    "lien": "https://exemple.fr/3",
    "date": "2026-11-29T19:03:05+00:00",
    "extrait": "Selon une étude, 40 % des entreprises françaises…",
-   "condense": null
+   "condense": null,
+   "image": null
   },
   {
    "id": "x4",
@@ -75,7 +80,8 @@
     "bts": false,
     "lien_bts": null,
     "lexique": []
-   }
+   },
+   "image": null
   },
   {
    "id": "x5",
@@ -102,8 +108,10 @@
       "mot": "ETF",
       "definition": "Un fonds coté qui suit un indice, comme le MSCI World."
      }
-    ]
-   }
+    ],
+    "accroche": "Ton livret rapportera moins, mais ton PEA peut en profiter."
+   },
+   "image": "img/x5.jpg"
   },
   {
    "id": "x6",
@@ -121,8 +129,10 @@
     ],
     "bts": false,
     "lien_bts": null,
-    "lexique": []
-   }
+    "lexique": [],
+    "accroche": "Le taux bouge, voici combien tu gagneras en plus ou en moins."
+   },
+   "image": null
   },
   {
    "id": "x7",
@@ -140,8 +150,10 @@
     ],
     "bts": false,
     "lien_bts": null,
-    "lexique": []
-   }
+    "lexique": [],
+    "accroche": "Deux soirées décisives pour les clubs français."
+   },
+   "image": "img/x7.jpg"
   }
  ]
 }

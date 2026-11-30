@@ -11,6 +11,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const serveur = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/centrale\/?/, '/');
+  if (p.startsWith('/data/img/')) {
+    const f = path.join(__dirname, 'exemples/img', path.basename(p));
+    if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return fs.createReadStream(f).pipe(res);
+  }
   if (p === '/data/actus.json') {
     if (!actusJson) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(actusJson);
@@ -25,22 +30,36 @@ const serveur = http.createServer((req, res) => {
 const tests = [];
 const cas = (nom, fn) => tests.push([nom, fn]);
 
+cas('image_cassee_visuel_de_secours et image_externe_ignoree', async (p, recharger) => {
+  const d = JSON.parse(actusJson);
+  d.actus.find((a) => a.id === 'x2').image = 'img/inexistante.jpg';
+  d.actus.find((a) => a.id === 'x3').image = 'https://pisteur.example/x.jpg';
+  actusJson = Buffer.from(JSON.stringify(d));
+  await recharger();
+  await p.waitForTimeout(500);
+  assert.equal(await p.locator('#feed [data-id="x2"] .visuel.secours').count(), 1);
+  assert.equal(await p.locator('#feed [data-id="x3"] img').count(), 0);
+  assert.equal(await p.locator('#feed img[src^="http"]').count(), 0);
+});
+
 cas('titre_malveillant_affiche_en_texte', async (p) => {
   await p.waitForSelector('.article-row');
   assert.notEqual(await p.title(), 'PIRATE');
-  assert.equal(await p.locator('.article-row img').count(), 0);
+  assert.equal(await p.locator('#feed [data-id="x4"] img').count(), 0);
+  assert.match(await p.textContent('#feed [data-id="x4"] .article-title'), /<img src=x onerror=/);
 });
 
 cas('onglets_filtrent et badge_bts_affiche', async (p) => {
   await p.waitForSelector('.article-row');
-  assert.equal(await p.locator('.article-row').count(), 4);
-  assert.ok(await p.locator('.article-row[data-id="x1"] .bts-tag').isVisible());
+  assert.equal(await p.locator('#feed [data-id]').count(), 4);
+  assert.equal(await p.locator('#feed .une').count(), 1);
+  assert.ok(await p.locator('#feed [data-id="x1"] .bts-tag').isVisible());
   await p.click('.tab[data-onglet="invest"]');
-  assert.equal(await p.locator('.article-row').count(), 2);
+  assert.equal(await p.locator('#feed [data-id]').count(), 2);
 });
 
 cas('ouvrir_marque_lu, lexique, retour_ferme_la_feuille', async (p) => {
-  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.click('#feed [data-id="x1"] .article-main');
   await p.waitForTimeout(600);
   assert.equal(await p.locator('.summary-list li').count(), 3);
   assert.equal(await p.getAttribute('.primary-link', 'rel'), 'noopener noreferrer');
@@ -49,11 +68,11 @@ cas('ouvrir_marque_lu, lexique, retour_ferme_la_feuille', async (p) => {
   await p.goBack();
   await p.waitForTimeout(900);
   assert.equal(await p.isVisible('#feuille'), false);
-  assert.equal(await p.locator('.article-row[data-id="x1"] .unread-dot').count(), 0);
+  assert.equal(await p.locator('#feed [data-id="x1"] .unread-dot').count(), 0);
 });
 
 cas('glisser_vers_le_bas_ferme, petit_glissement_revient', async (p) => {
-  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.click('#feed [data-id="x1"] .article-main');
   await p.waitForTimeout(700);
   const b = await p.locator('.feuille-tete').boundingBox();
   const x = b.x + 60, y = b.y + 20;
@@ -72,7 +91,7 @@ cas('glisser_vers_le_bas_ferme, petit_glissement_revient', async (p) => {
 });
 
 cas('rattraper_la_feuille_pendant_qu_elle_se_ferme_ne_bloque_pas', async (p) => {
-  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.click('#feed [data-id="x1"] .article-main');
   await p.waitForTimeout(700);
   const b = await p.locator('.feuille-tete').boundingBox();
   await p.click('.feuille-fermer');
@@ -87,18 +106,18 @@ cas('rattraper_la_feuille_pendant_qu_elle_se_ferme_ne_bloque_pas', async (p) => 
 });
 
 cas('condense_null_message', async (p) => {
-  await p.click('.article-row[data-id="x3"] .article-main');
+  await p.click('#feed [data-id="x3"] .article-main');
   await p.waitForTimeout(500);
   assert.match(await p.textContent('#feuille'), /Condensé bientôt disponible/);
 });
 
 cas('favori_survit_a_la_purge', async (p, recharger) => {
-  await p.click('.article-row[data-id="x2"] .fav-btn');
+  await p.click('#feed [data-id="x2"] .fav-btn');
   const d = JSON.parse(actusJson); d.actus = d.actus.filter((a) => a.id !== 'x2');
   actusJson = Buffer.from(JSON.stringify(d));
   await recharger();
   await p.click('.tab[data-onglet="fav"]');
-  assert.equal(await p.locator('.article-row[data-id="x2"]').count(), 1);
+  assert.equal(await p.locator('#feed [data-id="x2"]').count(), 1);
 });
 
 cas('sans_actus_message_clair', async (p, recharger) => {

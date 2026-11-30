@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from actus.config import Source
-from actus.flux import analyser_flux, texte_article, trouver_flux
+from actus.flux import analyser_flux, image_page, texte_article, trouver_flux
+from actus.images import type_image
 
 EX = Path(__file__).parent / "exemples"
 SRC = Source("Exemple", "tech", "https://exemple.fr/rss")
@@ -56,6 +57,28 @@ class TestFlux(unittest.TestCase):
                 b'href="https://x.fr/atom"></head></html>')
         self.assertEqual(trouver_flux(page, "https://x.fr/page"),
                          [("Actus", "https://x.fr/rss/actus.xml"), ("", "https://x.fr/atom")])
+
+    def test_images_du_flux(self):
+        x = (b'<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>'
+             b'<item><title>a</title><link>https://z/1</link><enclosure url="https://i/1.jpg" type="image/jpeg"/></item>'
+             b'<item><title>b</title><link>https://z/2</link><media:thumbnail url="https://i/2.png"/></item>'
+             b'<item><title>c</title><link>https://z/3</link><description>&lt;img src="https://i/3.webp"&gt; texte</description></item>'
+             b'<item><title>d</title><link>https://z/4</link><enclosure url="https://i/4.mp3" type="audio/mpeg"/></item>'
+             b'</channel></rss>')
+        self.assertEqual([a.image for a in analyser_flux(x, SRC)],
+                         ["https://i/1.jpg", "https://i/2.png", "https://i/3.webp", ""])
+        self.assertEqual(analyser_flux(x, SRC)[2].extrait, "texte")
+
+    def test_image_page_og(self):
+        page = b'<head><meta content="https://i/og.jpg?a=1&amp;b=2" property="og:image"></head>'
+        self.assertEqual(image_page(page), "https://i/og.jpg?a=1&b=2")
+        self.assertEqual(image_page(b"<p>rien</p>"), "")
+
+    def test_type_image_par_les_octets(self):
+        self.assertEqual(type_image(b"\xff\xd8\xff\xe0..."), "jpg")
+        self.assertEqual(type_image(b"\x89PNG\r\n\x1a\n..."), "png")
+        self.assertEqual(type_image(b"RIFF1234WEBPVP8 "), "webp")
+        self.assertIsNone(type_image(b"<html><script>"))
 
     def test_texte_article_ignore_script_et_nav(self):
         t = texte_article((EX / "article.html").read_bytes())

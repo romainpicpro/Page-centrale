@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -23,12 +24,17 @@ def flux(prefixe: str, n: int, titres=None) -> bytes:
     return f"<rss><channel>{items}</channel></rss>".encode()
 
 
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 2000
+
+
 class Web:
     """Faux Internet : flux par URL, pages d'articles en HTML simple."""
     def __init__(self, flux_par_url):
         self.flux = flux_par_url
+        self.demandes = []
 
     def __call__(self, url, timeout=20):
+        self.demandes.append(url)
         if url in self.flux:
             v = self.flux[url]
             if isinstance(v, Exception):
@@ -163,6 +169,51 @@ class TestPipeline(unittest.TestCase):
                     quand=NOW + timedelta(days=15))
         self.assertEqual(self.sortie()["actus"], [])
 
+    def test_images_telechargees_et_servies_en_local(self):
+        rss = (b'<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>'
+               b'<item><title>Avec image rss</title><link>https://a/1</link>'
+               b'<media:content url="https://cdn/1.jpg" medium="image"/></item>'
+               b'<item><title>Image dans la page</title><link>https://a/2</link></item>'
+               b'<item><title>Image pas une image</title><link>https://a/3</link>'
+               b'<enclosure url="https://cdn/3.jpg" type="image/jpeg"/></item>'
+               b'</channel></rss>')
+        web = Web({"https://a/rss": rss, "https://cdn/1.jpg": JPEG, "https://cdn/3.jpg": b"<html>pas une image</html>",
+                   "https://a/2": b'<meta property="og:image" content="https://cdn/2.jpg"><p>texte</p>',
+                   "https://cdn/2.jpg": JPEG})
+        self.lancer(web, Resumeur())
+        par_lien = {a["lien"]: a["image"] for a in self.sortie()["actus"]}
+        dossier = self.reg.sortie.parent / "img"
+        self.assertEqual(par_lien["https://a/1"], f"img/{hashlib.sha1(b'https://a/1').hexdigest()}.jpg")
+        self.assertTrue(par_lien["https://a/2"])           # trouvée dans la page de l'article
+        self.assertIsNone(par_lien["https://a/3"])         # du HTML déguisé en image : refusé
+        self.assertEqual(len(list(dossier.iterdir())), 2)
+        # 15 jours plus tard : actus purgées, images supprimées
+        self.lancer(Web({"https://a/rss": b"<rss><channel></channel></rss>"}), Resumeur(), quand=NOW + timedelta(days=15))
+        self.assertEqual(list(dossier.iterdir()), [])
+
+    def test_rattrapage_image_des_anciennes_actus(self):
+        import json as j
+        self.reg.archive.parent.mkdir(parents=True)
+        ancienne = {"id": "x", "onglet": "tech", "source": "A", "titre": "Ancienne", "lien": "https://a/vieux",
+                    "date": NOW.isoformat(), "extrait": "", "condense": CONDENSE}  # format d'avant les images
+        self.reg.archive.write_text(j.dumps({"actus": [ancienne], "essais": {}}))
+        web = Web({"https://a/rss": b"<rss><channel></channel></rss>",
+                   "https://a/vieux": b'<meta property="og:image" content="https://cdn/v.jpg">', "https://cdn/v.jpg": JPEG})
+        self.lancer(web, Resumeur())
+        self.assertEqual(self.sortie()["actus"][0]["image"], "img/x.jpg")
+        self.lancer(web, Resumeur())
+        self.assertEqual(web.demandes.count("https://a/vieux"), 1)  # cherchée une seule fois
+
+    def test_image_en_panne_n_empeche_rien(self):
+        rss = (b'<rss><channel><item><title>t</title><link>https://a/1</link>'
+               b'<enclosure url="https://cdn/x.jpg" type="image/jpeg"/></item></channel></rss>')
+        web = Web({"https://a/rss": rss, "https://cdn/x.jpg": TimeoutError("lent")})
+        self.lancer(web, Resumeur())
+        self.lancer(web, Resumeur())
+        self.lancer(web, Resumeur())
+        self.assertEqual(web.demandes.count("https://cdn/x.jpg"), 2)  # 2 essais, puis on abandonne
+        self.assertEqual(self.sortie()["actus"][0]["condense"], CONDENSE)
+
     def test_sortie_triee_et_conforme(self):
         self.lancer(Web({"https://a/rss": flux("a", 3), "https://b/rss": flux("b", 3)}),
                     Resumeur(), [self.srcA, self.srcB])
@@ -171,7 +222,8 @@ class TestPipeline(unittest.TestCase):
         dates = [a["date"] for a in s["actus"]]
         self.assertEqual(dates, sorted(dates, reverse=True))
         self.assertEqual(set(s["actus"][0]),
-                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "condense"})
+                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "condense"})
+        self.assertNotIn("image_source", json.dumps(s))  # l'adresse d'origine reste privée
 
 
 if __name__ == "__main__":

@@ -59,7 +59,10 @@ class TestIA(unittest.TestCase):
         self.assertLess(len(json.dumps(envoi.appels[0][2])), 12000)
 
     def test_condense_valide(self):
-        self.assertEqual(valider_condense(BON), BON)
+        self.assertEqual(valider_condense(BON), dict(BON, accroche=None))
+        r = valider_condense(dict(BON, accroche="  La BCE rend le crédit moins cher.  "))
+        self.assertEqual(r["accroche"], "La BCE rend le crédit moins cher.")
+        self.assertIsNone(valider_condense(dict(BON, accroche=42))["accroche"])
 
     def test_condense_invalide_refuse(self):
         cas = [dict(BON, points=["a", "b"]), dict(BON, points=["a", "b", "c", "d"]),

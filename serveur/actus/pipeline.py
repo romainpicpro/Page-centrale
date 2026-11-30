@@ -8,11 +8,13 @@ from typing import Callable
 
 from .config import Reglages, Source
 from .doublons import est_doublon
-from .flux import Article, analyser_flux, telecharger as telecharger_web, texte_article
+from .flux import Article, analyser_flux, image_page, telecharger as telecharger_web, texte_article
+from .images import enregistrer_image, purger_images
 from .ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
 from .stockage import charger_archive, ecrire_json_atomique, purger
 
-CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "condense")
+CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "condense")
+MAX_IMAGES_PAR_PASSAGE = 60
 PAUSE_ENTRE_APPELS = 4  # secondes : reste sous la limite de 15 appels/minute de Gemini gratuit
 MAX_CONDENSES_PAR_PASSAGE = 40  # ~7 min au maximum : le passage finit toujours avant la limite de 15 min
 
@@ -55,6 +57,8 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
                 continue
             d = asdict(a)
             d["date"] = a.date.isoformat()
+            d["image_source"] = d.pop("image")  # adresse d'origine : reste privée
+            d["image"] = None                   # chemin local, une fois téléchargée
             d["condense"] = None
             actus.append(d)
             connus.add(a.id)
@@ -71,9 +75,28 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
         ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais})
         ecrire_json_atomique(reglages.sortie, {
             "genere_le": maintenant.isoformat(),
-            "actus": [{k: a[k] for k in CHAMPS_PUBLICS} for a in actus]})
+            "actus": [{k: a.get(k) for k in CHAMPS_PUBLICS} for a in actus]})
 
-    # Les nouvelles actus s'affichent tout de suite, même avant leurs condensés
+    dossier_images = reglages.sortie.parent / "img"
+
+    def telecharger_images():
+        faites = 0
+        for a in actus:
+            if faites >= MAX_IMAGES_PAR_PASSAGE:
+                break
+            if a.get("image") or not a.get("image_source") or a.get("image_essais", 0) >= 2:
+                continue
+            try:
+                a["image"] = enregistrer_image(a["image_source"], a["id"], dossier_images, telecharger)
+            except Exception:
+                a["image"] = None
+            if not a["image"]:
+                a["image_essais"] = a.get("image_essais", 0) + 1
+            faites += 1
+
+    # Les nouvelles actus s'affichent tout de suite, avec leurs images, même avant leurs condensés
+    actus.sort(key=lambda a: a["date"], reverse=True)
+    telecharger_images()
     enregistrer()
 
     # 2. Condensés manquants (les plus récents d'abord)
@@ -85,7 +108,11 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
             if i:
                 pause(PAUSE_ENTRE_APPELS)
             try:
-                texte = texte_article(telecharger(a["lien"]))
+                page = telecharger(a["lien"])
+                texte = texte_article(page)
+                a["image_cherchee"] = True
+                if not a.get("image_source"):
+                    a["image_source"] = image_page(page)  # l'image de partage de l'article
             except Exception:
                 texte = ""
             art = Article(a["id"], a["onglet"], a["source"], a["titre"], a["lien"],
@@ -106,6 +133,22 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
                 essais[a["id"]] = essais.get(a["id"], 0) + 1
                 bilan.erreurs.append(f"Condensé raté pour « {a['titre'][:60]} » : {e}")
 
-    # 3. Enregistrement final
+    # 3. Rattrapage : actus déjà résumées sans image → on cherche l'image de leur page
+    cherchees = 0
+    for a in actus:
+        if cherchees >= 30:
+            break
+        if a.get("image_source") or a.get("image_cherchee"):
+            continue
+        a["image_cherchee"] = True
+        cherchees += 1
+        try:
+            a["image_source"] = image_page(telecharger(a["lien"]))
+        except Exception:
+            pass
+
+    # 4. Images trouvées dans les pages des articles, puis enregistrement final
+    telecharger_images()
     enregistrer()
+    purger_images(dossier_images, {a["id"] for a in actus})
     return bilan

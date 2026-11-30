@@ -36,6 +36,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Les images des actus : directement depuis le serveur (le navigateur les garde 7 jours)
+  if (url.pathname.includes('/data/img/')) return;
+
   // La page elle-même : le cache d'abord (instantané), mis à jour en arrière-plan
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((enCache) => {
     const reseau = fetch(e.request).then((r) => {

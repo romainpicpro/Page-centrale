@@ -59,23 +59,94 @@ function rendreOnglets() {
 }
 
 // ── Fil ──
+const IMAGE_LOCALE = /^img\/[A-Za-z0-9_-]+\.(jpg|png|webp|gif)$/;
+
+function initiales(source) {
+  return String(source).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean)
+    .slice(0, 2).map((m) => m[0].toUpperCase()).join('');
+}
+
+/** L'image de l'actu (servie par le serveur), ou un visuel coloré de secours. */
+function visuel(a, classe) {
+  const secours = () => el('span', { class: `visuel secours onglet-${a.onglet} ${classe}`, 'aria-hidden': 'true' },
+    el('span', { class: 'visuel-initiales' }, initiales(a.source)));
+  if (!a.image || !IMAGE_LOCALE.test(a.image)) return secours();
+  const cadre = el('span', { class: `visuel ${classe}`, 'aria-hidden': 'true' });
+  const img = el('img', { src: `data/${a.image}`, alt: '', loading: 'lazy', decoding: 'async' });
+  img.addEventListener('error', () => cadre.replaceWith(secours()), { once: true });
+  cadre.append(img);
+  return cadre;
+}
+
+const accroche = (a) => a.condense?.accroche || a.condense?.points?.[0] || a.extrait || '';
+
+function boutonFavori(a, classe = '') {
+  const fav = !!favoris[a.id];
+  return el('button', {
+    class: `fav-btn${fav ? ' active' : ''} ${classe}`, type: 'button',
+    'aria-label': fav ? 'Retirer des favoris' : 'Mettre en favori', 'aria-pressed': String(fav),
+    onclick: () => basculerFavori(a),
+  }, fav ? '★' : '☆');
+}
+
+function meta(a, lu) {
+  return el('span', { class: 'article-meta' },
+    lu ? null : el('span', { class: 'unread-dot', 'aria-label': 'Pas encore lu' }),
+    el('span', { class: 'article-source' }, a.source),
+    el('span', {}, ilYA(a.date)),
+    a.condense?.bts ? el('span', { class: 'bts-tag' }, 'BTS SIO') : null);
+}
+
+function carteUne(a) {
+  const lu = lus.has(a.id);
+  return el('article', { class: `une${lu ? ' read' : ''}`, dataset: { id: a.id } },
+    el('button', { class: 'article-main une-main', type: 'button', onclick: () => ouvrirActu(a) },
+      visuel(a, 'visuel-une'),
+      el('span', { class: 'une-texte' },
+        el('span', { class: 'une-etiquette' }, 'À la une'),
+        el('span', { class: 'article-title une-titre' }, a.titre),
+        accroche(a) ? el('span', { class: 'accroche' }, accroche(a)) : null,
+        meta(a, lu))),
+    boutonFavori(a, 'sur-image'));
+}
+
 function ligne(a) {
   const lu = lus.has(a.id);
-  const fav = !!favoris[a.id];
+  const texte = accroche(a);
   return el('article', { class: `article-row${lu ? ' read' : ''}`, dataset: { id: a.id } },
     el('button', { class: 'article-main', type: 'button', onclick: () => ouvrirActu(a) },
-      el('span', { class: 'article-title' },
-        lu ? null : el('span', { class: 'unread-dot', 'aria-label': 'Pas encore lu' }),
-        el('span', {}, a.titre)),
-      el('span', { class: 'article-meta' },
-        el('span', {}, a.source), el('span', { 'aria-hidden': 'true' }, '·'),
-        el('span', {}, ilYA(a.date)),
-        a.condense?.bts ? el('span', { class: 'bts-tag' }, 'BTS SIO') : null)),
-    el('button', {
-      class: `fav-btn${fav ? ' active' : ''}`, type: 'button',
-      'aria-label': fav ? 'Retirer des favoris' : 'Mettre en favori', 'aria-pressed': String(fav),
-      onclick: () => basculerFavori(a),
-    }, fav ? '★' : '☆'));
+      el('span', { class: 'article-texte' },
+        meta(a, lu),
+        el('span', { class: 'article-title' }, a.titre),
+        texte ? el('span', { class: 'accroche' }, texte) : null),
+      visuel(a, 'visuel-vignette')),
+    boutonFavori(a, 'sur-vignette'));
+}
+
+/** « Aujourd'hui », « Hier », « Plus tôt » (heure locale). */
+function jourDe(dateIso, maintenant = new Date()) {
+  const d = new Date(dateIso);
+  const minuit = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ecart = Math.round((minuit(maintenant) - minuit(d)) / 86400000);
+  return ecart <= 0 ? 'Aujourd’hui' : ecart === 1 ? 'Hier' : 'Plus tôt';
+}
+
+function filAvecUne(l) {
+  if (onglet === 'fav') return l.map(ligne);
+  // À la une : l'actu la plus récente qui a une image (parmi les 6 premières), sinon la première
+  const une = l.slice(0, 6).find((a) => a.image) || l[0];
+  const reste = l.filter((a) => a !== une);
+  const blocs = [carteUne(une)];
+  let jourCourant = null;
+  for (const a of reste) {
+    const j = jourDe(a.date);
+    if (j !== jourCourant) {
+      jourCourant = j;
+      blocs.push(el('h3', { class: 'jour' }, j));
+    }
+    blocs.push(ligne(a));
+  }
+  return blocs;
 }
 
 function etatVide() {
@@ -93,7 +164,7 @@ function etatVide() {
 
 export function rendreFil() {
   const l = liste();
-  vider($('#feed'), l.length ? l.map(ligne) : etatVide());
+  vider($('#feed'), l.length ? filAvecUne(l) : etatVide());
   $('#mark-all-read').hidden = !l.some((a) => !lus.has(a.id));
 }
 
@@ -148,9 +219,11 @@ export function ouvrirActu(a) {
     puces = (c?.lexique ?? []).map((e) => el('button', { class: 'chip', type: 'button', onclick: () => montrer(e) }, e.mot));
 
     vider(zone,
+      a.image && IMAGE_LOCALE.test(a.image) ? visuel(a, 'visuel-feuille') : null,
       el('p', { class: 'drawer-meta' }, `${a.source} · ${ilYA(a.date)}`,
         c?.bts ? el('span', { class: 'bts-tag' }, 'BTS SIO') : null),
       el('h2', { class: 'drawer-title' }, a.titre),
+      c?.accroche ? el('p', { class: 'drawer-accroche' }, c.accroche) : null,
       c ? el('ul', { class: 'summary-list' }, c.points.map((p, i) => el('li', {},
         el('strong', {}, ETIQUETTES[i]), texteAvecMots(p, c.lexique ?? [], montrer))))
         : el('div', { class: 'attente' },
