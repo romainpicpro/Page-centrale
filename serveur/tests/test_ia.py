@@ -34,7 +34,7 @@ class TestIA(unittest.TestCase):
         r = creer_resumeur(Reglages(), "CLE-SECRETE", envoi)(ART, "texte de l'article")
         url, entetes, corps = envoi.appels[0]
         self.assertEqual(url, "https://generativelanguage.googleapis.com/v1beta/models/"
-                              "gemini-2.5-flash-lite:generateContent")
+                              "gemini-3.5-flash-lite:generateContent")
         self.assertEqual(entetes["x-goog-api-key"], "CLE-SECRETE")
         self.assertNotIn("CLE-SECRETE", url)
         self.assertEqual(corps["generationConfig"]["responseMimeType"], "application/json")

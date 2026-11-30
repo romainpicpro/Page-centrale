@@ -111,7 +111,7 @@ def verifier() -> int:
         except ReponseInvalide as e:
             soucis += 1
             if "404" in str(e):
-                probleme(f"le modèle « {reglages.modele} » n'existe pas (ou plus)",
+                probleme(f"le modèle « {reglages.modele} » est refusé par l'IA ({str(e)[:160]})",
                          "python3 ~/centrale/centrale.py --lister-modeles, puis change la ligne modele de reglages.toml")
             elif any(c in str(e) for c in ("400", "401", "403")):
                 probleme(f"la clé est refusée : {e}", "recrée une clé et relance l'installeur")

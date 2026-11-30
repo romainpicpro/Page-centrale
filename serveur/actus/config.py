@@ -27,7 +27,7 @@ class Source:
 @dataclass(frozen=True)
 class Reglages:
     fournisseur: str = "gemini"
-    modele: str = "gemini-2.5-flash-lite"
+    modele: str = "gemini-3.5-flash-lite"
     max_par_source: int = 10
     jours_conservation: int = 14
     max_essais: int = 3

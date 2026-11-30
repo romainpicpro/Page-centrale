@@ -49,7 +49,7 @@ class TestConfig(unittest.TestCase):
     def test_reglages_par_defaut(self):
         r = charger_reglages(fichier(""))
         self.assertEqual((r.fournisseur, r.modele, r.max_par_source, r.jours_conservation, r.max_essais),
-                         ("gemini", "gemini-2.5-flash-lite", 10, 14, 3))
+                         ("gemini", "gemini-3.5-flash-lite", 10, 14, 3))
 
     def test_fournisseur_inconnu(self):
         with self.assertRaises(ConfigInvalide):
