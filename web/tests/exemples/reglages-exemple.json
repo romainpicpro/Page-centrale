@@ -1,0 +1,3 @@
+{"version":1,"raccourcis":[{"id":"r1","nom":"GitHub","url":"https://github.com/","groupe":"Travail"}],
+ "finances":{"taches":[{"id":"t1","texte":"Tâche exemple","faite":false}],"dates":[{"id":"d1","texte":"Date exemple","date":"2030-01-01"}]},
+ "favoris":{}}

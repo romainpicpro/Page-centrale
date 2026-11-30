@@ -1,0 +1,147 @@
+{
+ "genere_le": "2026-11-29T23:51:05+00:00",
+ "actus": [
+  {
+   "id": "x1",
+   "onglet": "tech",
+   "source": "CERT-FR",
+   "titre": "Faille critique sur les pare-feu Fortinet FortiOS",
+   "lien": "https://exemple.fr/1",
+   "date": "2026-11-29T22:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "Une faille permet d'exécuter du code à distance sur les pare-feu FortiOS, sans mot de passe (RCE).",
+     "Ces boîtiers sont très répandus en entreprise et déjà visés par des pirates.",
+     "En stage, vérifie la version de FortiOS et applique le correctif tout de suite."
+    ],
+    "bts": true,
+    "lien_bts": "SISR : sécurisation de l'infrastructure, gestion des correctifs et veille CERT-FR.",
+    "lexique": [
+     {
+      "mot": "RCE",
+      "definition": "Faille qui laisse un pirate lancer ses propres commandes sur une machine à distance."
+     },
+     {
+      "mot": "FortiOS",
+      "definition": "Le système qui fait tourner les pare-feu de la marque Fortinet."
+     }
+    ]
+   }
+  },
+  {
+   "id": "x2",
+   "onglet": "tech",
+   "source": "IT-Connect",
+   "titre": "Proxmox VE : ce que change la nouvelle version",
+   "lien": "https://exemple.fr/2",
+   "date": "2026-11-29T21:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "Un.",
+     "Deux.",
+     "Trois."
+    ],
+    "bts": true,
+    "lien_bts": "Virtualisation.",
+    "lexique": []
+   }
+  },
+  {
+   "id": "x3",
+   "onglet": "tech",
+   "source": "Le Monde Informatique",
+   "titre": "Les entreprises accélèrent leur passage au cloud souverain",
+   "lien": "https://exemple.fr/3",
+   "date": "2026-11-29T19:03:05+00:00",
+   "extrait": "Selon une étude, 40 % des entreprises françaises…",
+   "condense": null
+  },
+  {
+   "id": "x4",
+   "onglet": "tech",
+   "source": "CERT-FR",
+   "titre": "<img src=x onerror=\"document.title='PIRATE'\">Titre piégé",
+   "lien": "https://exemple.fr/4",
+   "date": "2026-11-28T22:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "Un.",
+     "Deux.",
+     "Trois."
+    ],
+    "bts": false,
+    "lien_bts": null,
+    "lexique": []
+   }
+  },
+  {
+   "id": "x5",
+   "onglet": "invest",
+   "source": "Les Échos",
+   "titre": "La BCE abaisse ses taux directeurs de 0,25 point",
+   "lien": "https://exemple.fr/5",
+   "date": "2026-11-29T20:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "La BCE baisse son taux directeur de 0,25 point.",
+     "Emprunter coûte moins cher, ce qui soutient souvent la bourse.",
+     "Les livrets rapporteront un peu moins ; les ETF actions de ton PEA en profitent souvent."
+    ],
+    "bts": false,
+    "lien_bts": null,
+    "lexique": [
+     {
+      "mot": "taux directeur",
+      "definition": "Le taux auquel la BCE prête aux banques. Il guide tous les autres taux."
+     },
+     {
+      "mot": "ETF",
+      "definition": "Un fonds coté qui suit un indice, comme le MSCI World."
+     }
+    ]
+   }
+  },
+  {
+   "id": "x6",
+   "onglet": "invest",
+   "source": "MoneyVox",
+   "titre": "Livret A : ce qui change au 1er février",
+   "lien": "https://exemple.fr/6",
+   "date": "2026-11-29T17:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "Un.",
+     "Deux.",
+     "Trois."
+    ],
+    "bts": false,
+    "lien_bts": null,
+    "lexique": []
+   }
+  },
+  {
+   "id": "x7",
+   "onglet": "sport",
+   "source": "L'Équipe Foot",
+   "titre": "Ligue des champions : les affiches décisives de la semaine",
+   "lien": "https://exemple.fr/7",
+   "date": "2026-11-29T19:03:05+00:00",
+   "extrait": "Extrait fourni par le site.",
+   "condense": {
+    "points": [
+     "Un.",
+     "Deux.",
+     "Trois."
+    ],
+    "bts": false,
+    "lien_bts": null,
+    "lexique": []
+   }
+  }
+ ]
+}

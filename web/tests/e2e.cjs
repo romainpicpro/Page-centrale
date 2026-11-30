@@ -1,0 +1,174 @@
+// Tests dans un vrai navigateur (développement uniquement) : node tests/e2e.cjs
+const { chromium, devices } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert/strict');
+
+const RACINE = path.resolve(__dirname, '..');
+let actusJson = fs.readFileSync(path.join(__dirname, 'exemples/actus.json'));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+
+const serveur = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/centrale\/?/, '/');
+  if (p === '/data/actus.json') {
+    if (!actusJson) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(actusJson);
+  }
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(RACINE, p);
+  if (!f.startsWith(RACINE) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+
+const tests = [];
+const cas = (nom, fn) => tests.push([nom, fn]);
+
+cas('titre_malveillant_affiche_en_texte', async (p) => {
+  await p.waitForSelector('.article-row');
+  assert.notEqual(await p.title(), 'PIRATE');
+  assert.equal(await p.locator('.article-row img').count(), 0);
+});
+
+cas('onglets_filtrent et badge_bts_affiche', async (p) => {
+  await p.waitForSelector('.article-row');
+  assert.equal(await p.locator('.article-row').count(), 4);
+  assert.ok(await p.locator('.article-row[data-id="x1"] .bts-tag').isVisible());
+  await p.click('.tab[data-onglet="invest"]');
+  assert.equal(await p.locator('.article-row').count(), 2);
+});
+
+cas('ouvrir_marque_lu, lexique, retour_ferme_la_feuille', async (p) => {
+  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.waitForTimeout(600);
+  assert.equal(await p.locator('.summary-list li').count(), 3);
+  assert.equal(await p.getAttribute('.primary-link', 'rel'), 'noopener noreferrer');
+  await p.click('.chip >> text=RCE');
+  assert.match(await p.textContent('.lexicon-def'), /pirate/);
+  await p.goBack();
+  await p.waitForTimeout(900);
+  assert.equal(await p.isVisible('#feuille'), false);
+  assert.equal(await p.locator('.article-row[data-id="x1"] .unread-dot').count(), 0);
+});
+
+cas('glisser_vers_le_bas_ferme, petit_glissement_revient', async (p) => {
+  await p.click('.article-row[data-id="x1"] .article-main');
+  await p.waitForTimeout(700);
+  const b = await p.locator('.feuille-tete').boundingBox();
+  const x = b.x + 60, y = b.y + 20;
+  // petit glissement lent : la feuille revient
+  await p.mouse.move(x, y); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) { await p.mouse.move(x, y + i * 4); await p.waitForTimeout(30); }
+  await p.waitForTimeout(150); await p.mouse.up(); await p.waitForTimeout(800);
+  assert.equal(await p.isVisible('#feuille'), true);
+  assert.match(await p.evaluate(() => document.querySelector('#feuille').style.transform), /translateY\(0px\)/);
+  // lancer rapide vers le bas : elle se ferme
+  await p.mouse.move(x, y); await p.mouse.down();
+  for (let i = 1; i <= 5; i++) { await p.mouse.move(x, y + i * 30); await p.waitForTimeout(16); }
+  await p.mouse.up(); await p.waitForTimeout(900);
+  assert.equal(await p.isVisible('#feuille'), false);
+  assert.equal(await p.evaluate(() => history.state?.feuille ?? null), null);
+});
+
+cas('condense_null_message', async (p) => {
+  await p.click('.article-row[data-id="x3"] .article-main');
+  await p.waitForTimeout(500);
+  assert.match(await p.textContent('#feuille'), /Condensé bientôt disponible/);
+});
+
+cas('favori_survit_a_la_purge', async (p, recharger) => {
+  await p.click('.article-row[data-id="x2"] .fav-btn');
+  const d = JSON.parse(actusJson); d.actus = d.actus.filter((a) => a.id !== 'x2');
+  actusJson = Buffer.from(JSON.stringify(d));
+  await recharger();
+  await p.click('.tab[data-onglet="fav"]');
+  assert.equal(await p.locator('.article-row[data-id="x2"]').count(), 1);
+});
+
+cas('sans_actus_message_clair', async (p, recharger) => {
+  actusJson = null;
+  await recharger();
+  assert.match(await p.textContent('#feed'), /Pas encore d’actus/);
+});
+
+cas('raccourci : ajouter, chercher, url_javascript_refusee, supprimer puis annuler', async (p) => {
+  await p.click('#mobile-nav [data-target="raccourcis"]');
+  await p.click('.shortcut-tile.ajouter');
+  await p.fill('#f-nom', 'Piège');
+  await p.fill('#f-url', 'javascript:alert(1)');
+  await p.click('.formulaire button[type=submit]');
+  assert.match(await p.textContent('.champ-erreur'), /ne marche pas/);
+  await p.fill('#f-nom', 'BoursoBank');
+  await p.fill('#f-url', 'boursobank.com');
+  await p.selectOption('#f-groupe', 'Argent');
+  await p.click('.formulaire button[type=submit]');
+  await p.waitForTimeout(700);
+  assert.equal(await p.getAttribute('a.shortcut-tile', 'href'), 'https://boursobank.com/');
+  await p.fill('#shortcut-search', 'bou');
+  assert.equal(await p.locator('a.shortcut-tile').count(), 1);
+  await p.fill('#shortcut-search', '');
+  await p.click('#edit-shortcuts');
+  await p.click('.mini.danger');
+  assert.equal(await p.locator('.shortcut-tile.edition').count(), 0);
+  await p.click('.toast-annuler');
+  assert.equal(await p.locator('.shortcut-tile.edition').count(), 1);
+});
+
+cas('tâche : ajouter, cocher, compteur et badge', async (p) => {
+  await p.click('#mobile-nav [data-target="finances"]');
+  await p.click('#finance-ajouts >> text=+ Tâche');
+  await p.fill('#f-texte', 'Plan PEA passé');
+  await p.click('.formulaire button[type=submit]');
+  await p.waitForTimeout(700);
+  assert.equal(await p.textContent('#badge-finances'), '1');
+  await p.click('.check-item');
+  assert.equal(await p.textContent('#finance-counter'), '1/1');
+  assert.equal(await p.isVisible('#badge-finances'), false);
+});
+
+cas('remise_a_zero_quand_on_revient_sur_l_appli', async (p) => {
+  await p.evaluate(() => localStorage.setItem('pc.finances', JSON.stringify(
+    { mois: '2000-01', taches: [{ id: 't', texte: 'PEA', faite: true }], dates: [] })));
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.equal(await p.textContent('#finance-counter'), '0/1');
+});
+
+cas('import_reglages_depart', async (p) => {
+  await p.click('#mobile-nav [data-target="finances"]');
+  const f = path.join(__dirname, 'exemples/reglages-exemple.json');
+  await p.setInputFiles('#import-file', f);
+  await p.waitForTimeout(300);
+  assert.match(await p.textContent('#toast'), /importés/);
+  assert.equal(await p.locator('.deadline-row').count(), 1);
+});
+
+(async () => {
+  await new Promise((r) => serveur.listen(0, r));
+  const url = `http://localhost:${serveur.address().port}/centrale/`;
+  const navigateur = await chromium.launch();
+  const original = actusJson;
+  let echecs = 0;
+  for (const [nom, fn] of tests) {
+    actusJson = original;
+    const ctx = await navigateur.newContext({ ...devices['Galaxy S24'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const erreurs = [];
+    p.on('pageerror', (e) => erreurs.push(e.message));
+    await p.goto(url);
+    await p.waitForSelector('#feed > *');
+    try {
+      await fn(p, async () => { await p.reload(); await p.waitForSelector('#feed > *'); });
+      assert.deepEqual(erreurs, []);
+      console.log(`ok      ${nom}`);
+    } catch (e) {
+      echecs++;
+      console.log(`ÉCHEC   ${nom}\n        ${e.message.split('\n')[0]}`);
+    }
+    await ctx.close();
+  }
+  await navigateur.close();
+  serveur.close();
+  console.log(echecs ? `\n${echecs} échec(s)` : `\n${tests.length} tests réussis`);
+  process.exit(echecs ? 1 : 0);
+})();
