@@ -3,7 +3,8 @@
 import { el, $, vider, afficherToast } from './dom.js';
 import { lire, ecrire } from './memoire.js';
 import { ilYA, heure } from './temps.js';
-import { ouvrir } from './feuille.js';
+import { ouvrir, fermer } from './feuille.js';
+import { niveau, sujetTrouve, analyserSujets } from './importance.js';
 
 const ONGLETS = [
   ['tech', 'Tech / BTS', 'Tech'], ['invest', 'Investissement', 'Invest'], ['sport', 'Sport', 'Sport'], ['fav', 'Favoris', 'Favoris'],
@@ -16,14 +17,23 @@ let onglet = lire('onglet', 'tech');
 let lus = new Set(lire('lus', []));
 let favoris = lire('favoris', {});
 let dernierChargement = 0;
+let sujets = lire('sujets', []);
+let essentiel = lire('essentiel', false);
+
+const SUGGESTIONS = ['Ubuntu', 'Nginx', 'Tailscale', 'Proxmox', 'Fortinet', 'Windows Server', 'Active Directory',
+  'Cisco', 'BoursoBank', 'PEA', 'ETF', 'Livret A', 'BCE'];
 
 const sauverLus = () => ecrire('lus', [...lus].slice(-3000));
 const sauverFavoris = () => ecrire('favoris', favoris);
 
 function liste() {
-  if (onglet === 'fav') return Object.values(favoris).sort((a, b) => (a.date < b.date ? 1 : -1));
-  return actus.filter((a) => a.onglet === onglet);
+  const l = onglet === 'fav'
+    ? Object.values(favoris).sort((a, b) => (a.date < b.date ? 1 : -1))
+    : actus.filter((a) => a.onglet === onglet);
+  return essentiel && onglet !== 'fav' ? l.filter((a) => niveau(a, sujets) !== 'normale') : l;
 }
+
+const urgentesNonLues = (id) => actus.filter((a) => a.onglet === id && !lus.has(a.id) && niveau(a, sujets) === 'urgente').length;
 
 // ── En-tête : heure de mise à jour ──
 function afficherStatut(genereLe) {
@@ -54,7 +64,8 @@ function rendreOnglets() {
       class: 'tab', type: 'button', role: 'tab', dataset: { onglet: id },
       'aria-selected': String(id === onglet),
       onclick: () => { onglet = id; ecrire('onglet', id); rendreOnglets(); rendreFil(); },
-    }, el('span', { class: 'long' }, nom), el('span', { class: 'court', 'aria-hidden': 'true' }, court))));
+    }, el('span', { class: 'long' }, nom), el('span', { class: 'court', 'aria-hidden': 'true' }, court),
+    id !== 'fav' && urgentesNonLues(id) ? el('span', { class: 'tab-alerte', 'aria-label': 'actu urgente non lue' }) : null)));
   requestAnimationFrame(placerIndicateur);
 }
 
@@ -89,6 +100,16 @@ function boutonFavori(a, classe = '') {
   }, fav ? '★' : '☆');
 }
 
+function badges(a) {
+  const n = niveau(a, sujets);
+  const sujet = sujetTrouve(a, sujets);
+  return [
+    n === 'urgente' ? el('span', { class: 'niveau niveau-urgente' }, 'Urgent') : null,
+    n === 'importante' && !sujet ? el('span', { class: 'niveau niveau-importante' }, 'Important') : null,
+    sujet ? el('span', { class: 'niveau pour-toi', title: `Parle de « ${sujet} »` }, `Pour toi · ${sujet}`) : null,
+  ];
+}
+
 function meta(a, lu) {
   return el('span', { class: 'article-meta' },
     lu ? null : el('span', { class: 'unread-dot', 'aria-label': 'Pas encore lu' }),
@@ -99,11 +120,12 @@ function meta(a, lu) {
 
 function carteUne(a) {
   const lu = lus.has(a.id);
-  return el('article', { class: `une${lu ? ' read' : ''}`, dataset: { id: a.id } },
+  return el('article', { class: `une niveau-${niveau(a, sujets)}${lu ? ' read' : ''}`, dataset: { id: a.id } },
     el('button', { class: 'article-main une-main', type: 'button', onclick: () => ouvrirActu(a) },
       visuel(a, 'visuel-une'),
       el('span', { class: 'une-texte' },
-        el('span', { class: 'une-etiquette' }, 'À la une'),
+        el('span', { class: 'une-etiquettes' },
+          el('span', { class: 'une-etiquette' }, 'À la une'), badges(a)),
         el('span', { class: 'article-title une-titre' }, a.titre),
         accroche(a) ? el('span', { class: 'accroche' }, accroche(a)) : null,
         meta(a, lu))),
@@ -113,9 +135,10 @@ function carteUne(a) {
 function ligne(a) {
   const lu = lus.has(a.id);
   const texte = accroche(a);
-  return el('article', { class: `article-row${lu ? ' read' : ''}`, dataset: { id: a.id } },
+  return el('article', { class: `article-row niveau-${niveau(a, sujets)}${lu ? ' read' : ''}`, dataset: { id: a.id } },
     el('button', { class: 'article-main', type: 'button', onclick: () => ouvrirActu(a) },
       el('span', { class: 'article-texte' },
+        badges(a).some(Boolean) ? el('span', { class: 'badges' }, badges(a)) : null,
         meta(a, lu),
         el('span', { class: 'article-title' }, a.titre),
         texte ? el('span', { class: 'accroche' }, texte) : null),
@@ -133,8 +156,12 @@ function jourDe(dateIso, maintenant = new Date()) {
 
 function filAvecUne(l) {
   if (onglet === 'fav') return l.map(ligne);
-  // À la une : l'actu la plus récente qui a une image (parmi les 6 premières), sinon la première
-  const une = l.slice(0, 6).find((a) => a.image) || l[0];
+  // À la une : une urgente non lue, sinon une importante non lue avec image,
+  // sinon l'actu la plus récente qui a une image (parmi les 6 premières), sinon la première
+  const recentes = l.slice(0, 15);
+  const une = recentes.find((a) => !lus.has(a.id) && niveau(a, sujets) === 'urgente')
+    || recentes.find((a) => !lus.has(a.id) && a.image && niveau(a, sujets) === 'importante')
+    || l.slice(0, 6).find((a) => a.image) || l[0];
   const reste = l.filter((a) => a !== une);
   const blocs = [carteUne(une)];
   let jourCourant = null;
@@ -159,10 +186,51 @@ function etatVide() {
     return el('div', { class: 'vide' }, el('p', { class: 'vide-titre' }, 'Pas encore de favoris'),
       el('p', {}, 'Touche ☆ sur une actu pour la garder ici, même après 14 jours.'));
   }
+  if (essentiel) {
+    return el('div', { class: 'vide' }, el('p', { class: 'vide-titre' }, 'Rien d’important pour le moment'),
+      el('p', {}, 'Touche « Essentiel » pour revoir toutes les actus.'));
+  }
   return el('div', { class: 'vide' }, el('p', { class: 'vide-titre' }, 'Rien de neuf ici pour le moment'));
 }
 
+function rendreOutils() {
+  const b = $('#filtre-essentiel');
+  b.setAttribute('aria-pressed', String(essentiel));
+  $('#mes-sujets').textContent = sujets.length ? `Mes sujets (${sujets.length})` : 'Mes sujets';
+}
+
+function editerSujets() {
+  ouvrir((zone) => {
+    const champ = el('textarea', { id: 'f-sujets', rows: '3', autocomplete: 'off', autofocus: true,
+      placeholder: 'Ubuntu, Nginx, PEA…' });
+    champ.value = sujets.join(', ');
+    const ajouter = (mot) => {
+      const l = analyserSujets(champ.value);
+      if (!l.some((x) => x.toLowerCase() === mot.toLowerCase())) l.push(mot);
+      champ.value = l.join(', ');
+    };
+    vider(zone, el('form', {
+      class: 'formulaire',
+      onsubmit: (e) => {
+        e.preventDefault();
+        sujets = analyserSujets(champ.value);
+        ecrire('sujets', sujets);
+        fermer();
+        rendreOnglets(); rendreFil();
+        afficherToast(sujets.length ? `${sujets.length} sujet(s) suivi(s)` : 'Plus aucun sujet suivi');
+      },
+    },
+    el('h2', { class: 'drawer-title' }, 'Mes sujets'),
+    el('p', { class: 'aide' }, 'Les actus qui en parlent sont marquées « Pour toi » et comptent comme importantes. Sépare les mots par des virgules.'),
+    el('label', { for: 'f-sujets' }, 'Mots suivis'), champ,
+    el('p', { class: 'section-label' }, 'Idées'),
+    el('div', { class: 'lexicon-chips' }, SUGGESTIONS.map((m) => el('button', { type: 'button', class: 'chip', onclick: () => ajouter(m) }, `+ ${m}`))),
+    el('button', { class: 'primary-link', type: 'submit' }, 'Enregistrer')));
+  }, 'Mes sujets');
+}
+
 export function rendreFil() {
+  rendreOutils();
   const l = liste();
   vider($('#feed'), l.length ? filAvecUne(l) : etatVide());
   $('#mark-all-read').hidden = !l.some((a) => !lus.has(a.id));
@@ -179,8 +247,8 @@ function toutLire() {
   const avant = new Set(lus);
   liste().forEach((a) => lus.add(a.id));
   sauverLus();
-  rendreFil();
-  afficherToast('Tout marqué comme lu', () => { lus = avant; sauverLus(); rendreFil(); });
+  rendreOnglets(); rendreFil();
+  afficherToast('Tout marqué comme lu', () => { lus = avant; sauverLus(); rendreOnglets(); rendreFil(); });
 }
 
 // ── Condensé ──
@@ -206,6 +274,7 @@ function texteAvecMots(texte, lexique, montrer) {
 export function ouvrirActu(a) {
   lus.add(a.id);
   sauverLus();
+  rendreOnglets();
   rendreFil();
   ouvrir((zone) => {
     const c = a.condense;
@@ -255,12 +324,17 @@ export async function chargerActus({ siVieux = false } = {}) {
     erreurChargement = e.message === 'absent' ? 'Pas encore d’actus' : 'Impossible de charger les actus';
     afficherStatut(null);
   }
+  rendreOnglets();
   rendreFil();
 }
 
 export function monterActus() {
   $('#mark-all-read').addEventListener('click', toutLire);
-  addEventListener('pc:donnees', () => { favoris = lire('favoris', {}); });
+  $('#filtre-essentiel').addEventListener('click', () => {
+    essentiel = !essentiel; ecrire('essentiel', essentiel); rendreFil();
+  });
+  $('#mes-sujets').addEventListener('click', editerSujets);
+  addEventListener('pc:donnees', () => { favoris = lire('favoris', {}); sujets = lire('sujets', []); rendreOnglets(); });
   rendreOnglets();
   addEventListener('resize', placerIndicateur);
   rendreFil();

@@ -15,6 +15,9 @@
   --accent-texte: #C2410C;         /* l'orange, assez foncé pour du texte sur fond clair */
   --ok: #16A34A;
   --danger: #DC2626;
+  --urgent: #DC2626; --urgent-fond: #FDECEC; --urgent-texte: #B91C1C;
+  --important: #EA580C; --important-fond: #FEF0E6; --important-texte: #C2410C;
+  --pourtoi: #4F46E5; --pourtoi-fond: #EEF0FF; --pourtoi-texte: #4338CA;
   --radius: 16px;
   --verre: rgba(244, 243, 241, 0.72);
   --verre-inv: rgba(20, 20, 19, 0.78);
@@ -39,6 +42,9 @@
   --accent: #F97316;
   --accent-texte: #FB923C;
   --danger: #F87171;
+  --urgent: #F87171; --urgent-fond: rgba(248, 113, 113, 0.14); --urgent-texte: #FCA5A5;
+  --important: #FB923C; --important-fond: rgba(251, 146, 60, 0.14); --important-texte: #FDBA74;
+  --pourtoi: #A5B4FC; --pourtoi-fond: rgba(165, 180, 252, 0.14); --pourtoi-texte: #C7D2FE;
   --verre: rgba(14, 14, 16, 0.72);
   --verre-inv: rgba(31, 31, 35, 0.8);
   --ombre: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -212,6 +218,49 @@ button:active, a:active { transform: scale(0.97); transition: transform 0.1s eas
 }
 .fav-btn.sur-vignette::before { content: ''; position: absolute; inset: -4px; } /* zone de toucher 44 px */
 .fav-btn.sur-vignette.active { color: #FDBA74; }
+
+/* Niveaux d'importance */
+.badges, .une-etiquettes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.niveau {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+}
+.niveau-urgente.niveau { background: var(--urgent-fond); color: var(--urgent-texte); }
+.niveau-urgente.niveau::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--urgent); animation: pulsation 2s ease-in-out infinite; }
+.niveau-importante.niveau { background: var(--important-fond); color: var(--important-texte); }
+.pour-toi { background: var(--pourtoi-fond); color: var(--pourtoi-texte); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@keyframes pulsation { 50% { opacity: 0.35; } }
+.une .niveau { background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.une .niveau-urgente.niveau { color: #FCA5A5; }
+.une .niveau-importante.niveau { color: #FDBA74; }
+.une .pour-toi { color: #C7D2FE; }
+.une.niveau-urgente .une-main { box-shadow: 0 0 0 2px var(--urgent), 0 8px 24px rgba(220, 38, 38, 0.18); }
+
+/* Liseré sur le côté : on repère d'un coup d'œil ce qui compte */
+.article-row.niveau-urgente::before, .article-row.niveau-importante::before {
+  content: ''; position: absolute; left: -10px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px;
+}
+.article-row.niveau-urgente::before { background: var(--urgent); }
+.article-row.niveau-importante::before { background: var(--important); }
+.article-row.niveau-urgente { background: linear-gradient(90deg, var(--urgent-fond), transparent 70%); border-radius: 12px; }
+.article-row.read.niveau-urgente, .article-row.read.niveau-importante { opacity: 0.85; }
+.article-row.read.niveau-urgente { background: none; }
+
+.tab-alerte { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--urgent); vertical-align: 2px; }
+
+/* Filtres sous les onglets */
+.outils-actus { display: flex; gap: 8px; margin: -4px 0 14px; flex-wrap: wrap; }
+.filtre {
+  min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 0.8125rem; font-weight: 500;
+}
+.filtre[aria-pressed="true"] { background: var(--urgent-fond); border-color: var(--urgent); color: var(--urgent-texte); }
+.filtre[aria-pressed="true"]::before { content: '● '; }
+.formulaire textarea {
+  width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--bg); font: inherit; font-size: 1rem; color: var(--text); resize: vertical; outline: none;
+}
+.formulaire textarea:focus { border-color: var(--text); }
 
 /* Dans le condensé */
 .visuel-feuille { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; margin-top: 4px; }

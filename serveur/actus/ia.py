@@ -16,13 +16,22 @@ CONSIGNE = """Tu écris des condensés d'actualité pour Romain, étudiant en BT
 (réseaux, systèmes, cybersécurité) qui débute en bourse (actions, ETF, PEA).
 
 Réponds UNIQUEMENT avec un objet JSON de cette forme :
-{"accroche": "…", "points": ["…", "…", "…"], "bts": true ou false, "lien_bts": "…" ou null,
+{"accroche": "…", "importance": "normale" | "importante" | "urgente",
+ "points": ["…", "…", "…"], "bts": true ou false, "lien_bts": "…" ou null,
  "lexique": [{"mot": "…", "definition": "…"}]}
 
 Règles :
 - "accroche" : UNE phrase de 15 mots au maximum, affichée sous le titre, qui donne envie de lire \
 en disant ce qui est intéressant pour Romain. Concrète et vraie : pas de mystère artificiel, \
 pas de « vous ne croirez jamais », pas de point d'exclamation, rien qui ne soit dans l'article.
+- "importance" : sois exigeant, la plupart des actus sont "normale".
+  "urgente" seulement s'il faut AGIR vite : faille activement exploitée ou correctif à appliquer \
+immédiatement sur un logiciel répandu en entreprise ; changement qui touche l'argent d'un particulier \
+à très court terme (frais bancaires, taux du livret A, fiscalité du PEA, faillite ou incident d'une banque en ligne).
+  "importante" si c'est à connaître sans urgence : décision de la BCE ou de la Fed, forte chute ou \
+hausse des marchés, vulnérabilité critique sans exploitation connue, nouveauté majeure du programme \
+SISR (réseau, système, cybersécurité, cloud), nouvelle règle pour l'épargne.
+  "normale" pour tout le reste, et pour le sport sauf événement exceptionnel.
 - "points" contient exactement 3 phrases, dans cet ordre :
   1. Ce qui s'est passé.  2. Pourquoi c'est important.  3. Ce que ça change pour Romain.
   Chaque phrase fait 25 mots au maximum. Mots simples, tutoiement, pas de jargon sans explication.
@@ -37,6 +46,7 @@ SCHEMA_GEMINI = {
     "type": "OBJECT",
     "properties": {
         "accroche": {"type": "STRING"},
+        "importance": {"type": "STRING", "enum": ["normale", "importante", "urgente"]},
         "points": {"type": "ARRAY", "items": {"type": "STRING"}},
         "bts": {"type": "BOOLEAN"},
         "lien_bts": {"type": "STRING", "nullable": True},
@@ -107,7 +117,8 @@ def valider_condense(data) -> dict:
         propre.append({"mot": e["mot"].strip(), "definition": e["definition"].strip()})
     accroche = data.get("accroche")
     accroche = accroche.strip()[:200] if isinstance(accroche, str) and accroche.strip() else None
-    return {"accroche": accroche, "points": [p.strip() for p in points], "bts": bts,
+    importance = data.get("importance") if data.get("importance") in ("normale", "importante", "urgente") else "normale"
+    return {"accroche": accroche, "importance": importance, "points": [p.strip() for p in points], "bts": bts,
             "lien_bts": lien if bts else None, "lexique": propre}
 
 

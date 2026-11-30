@@ -42,6 +42,26 @@ cas('image_cassee_visuel_de_secours et image_externe_ignoree', async (p, recharg
   assert.equal(await p.locator('#feed img[src^="http"]').count(), 0);
 });
 
+cas('niveaux : urgent, important, pour toi, filtre essentiel', async (p) => {
+  await p.waitForSelector('#feed .une');
+  assert.equal(await p.getAttribute('#feed [data-id="x1"]', 'class').then((c) => c.includes('niveau-urgente')), true);
+  assert.equal(await p.locator('.tab[data-onglet="tech"] .tab-alerte').count(), 1);
+  // Mes sujets : Proxmox → « Pour toi »
+  await p.click('#mes-sujets');
+  await p.fill('#f-sujets', 'Proxmox');
+  await p.click('.formulaire button[type=submit]');
+  await p.waitForTimeout(700);
+  assert.match(await p.textContent('#feed [data-id="x2"] .badges'), /Pour toi · Proxmox/);
+  // Essentiel : seules l'urgente et la « pour toi » restent
+  await p.click('#filtre-essentiel');
+  assert.deepEqual(await p.locator('#feed [data-id]').evaluateAll((n) => n.map((x) => x.dataset.id)), ['x1', 'x2']);
+  // lire l'urgente enlève le point rouge de l'onglet
+  await p.click('#feed [data-id="x1"] .article-main');
+  await p.waitForTimeout(600);
+  await p.goBack(); await p.waitForTimeout(800);
+  assert.equal(await p.locator('.tab[data-onglet="tech"] .tab-alerte').count(), 0);
+});
+
 cas('titre_malveillant_affiche_en_texte', async (p) => {
   await p.waitForSelector('.article-row');
   assert.notEqual(await p.title(), 'PIRATE');
@@ -197,7 +217,7 @@ cas('import_reglages_depart', async (p) => {
       console.log(`ok      ${nom}`);
     } catch (e) {
       echecs++;
-      console.log(`ÉCHEC   ${nom}\n        ${e.message.split('\n')[0]}`);
+      console.log(`ÉCHEC   ${nom}\n        ${e.message.split('\n').slice(0, 6).join(' | ')}`);
     }
     await ctx.close();
   }

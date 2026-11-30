@@ -47,6 +47,7 @@ export function exporter() {
     raccourcis: lire('raccourcis', []),
     finances: lire('finances', { mois: '', taches: [], dates: [] }), // le mois est exporté avec les cases cochées
     favoris: lire('favoris', {}),
+    sujets: lire('sujets', []),
   }, null, 2);
 }
 
@@ -120,11 +121,13 @@ export function importer(texte, mode = 'fusionner') {
     utilisations: Number(x.utilisations) || 0, ordre: Number.isFinite(x.ordre) ? x.ordre : i,
   }));
   const favoris = favorisValides(fav);
+  const sujets = Array.isArray(d.sujets) ? d.sujets.filter((x) => typeof x === 'string' && x.trim() && x.length <= 40).slice(0, 40) : [];
   const finActuelles = lire('finances', { mois: '', taches: [], dates: [] });
   if (mode === 'remplacer') {
     ecrire('raccourcis', raccourcis);
     ecrire('finances', { mois: finActuelles.mois || moisLocal(), taches, dates: f.dates ?? [] });
     ecrire('favoris', favoris);
+    ecrire('sujets', sujets);
   } else {
     ecrire('raccourcis', fusionnerListes(lire('raccourcis', []), raccourcis));
     ecrire('finances', {
@@ -133,6 +136,8 @@ export function importer(texte, mode = 'fusionner') {
       dates: fusionnerListes(finActuelles.dates, f.dates ?? []),
     });
     ecrire('favoris', { ...favoris, ...lire('favoris', {}) });
+    const actuels = lire('sujets', []);
+    ecrire('sujets', [...actuels, ...sujets.filter((x) => !actuels.some((y) => y.toLowerCase() === x.toLowerCase()))]);
   }
   const n = raccourcis.length + taches.length + (f.dates ?? []).length;
   return { ok: true, message: `Réglages importés (${n} éléments).` };

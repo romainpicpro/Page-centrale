@@ -214,6 +214,16 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(web.demandes.count("https://cdn/x.jpg"), 2)  # 2 essais, puis on abandonne
         self.assertEqual(self.sortie()["actus"][0]["condense"], CONDENSE)
 
+    def test_importance_max_entre_ia_et_source(self):
+        alerte = Source("CERT", "tech", "https://a/rss", "importante")
+        r = Resumeur([dict(CONDENSE, importance="normale"), dict(CONDENSE, importance="urgente")])
+        self.lancer(Web({"https://a/rss": flux("a", 2)}), r, [alerte])
+        self.assertEqual(sorted(a["importance"] for a in self.sortie()["actus"]), ["importante", "urgente"])
+        b = Source("B", "invest", "https://b/rss")
+        self.setUp()
+        self.lancer(Web({"https://b/rss": flux("b", 1)}), None, [b])  # sans condensé
+        self.assertEqual(self.sortie()["actus"][0]["importance"], "normale")
+
     def test_sortie_triee_et_conforme(self):
         self.lancer(Web({"https://a/rss": flux("a", 3), "https://b/rss": flux("b", 3)}),
                     Resumeur(), [self.srcA, self.srcB])
@@ -222,7 +232,7 @@ class TestPipeline(unittest.TestCase):
         dates = [a["date"] for a in s["actus"]]
         self.assertEqual(dates, sorted(dates, reverse=True))
         self.assertEqual(set(s["actus"][0]),
-                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "condense"})
+                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "importance", "condense"})
         self.assertNotIn("image_source", json.dumps(s))  # l'adresse d'origine reste privée
 
 

@@ -9,6 +9,9 @@
 #  onglet = "invest"  → onglet Investissement
 #  onglet = "sport"   → onglet Sport
 #
+#  Option : importance_min = "importante" (ou "urgente") pour qu'une source
+#  ne soit jamais classée « normale » (utile pour les alertes de sécurité).
+#
 #  Après une modification, vérifie avec :
 #      python3 ~/centrale/centrale.py --tester-sources
 # ─────────────────────────────────────────────────────────────
@@ -18,6 +21,7 @@
 nom = "CERT-FR"
 onglet = "tech"
 url = "https://www.cert.ssi.gouv.fr/alerte/feed/"
+importance_min = "importante"
 
 [[source]]
 nom = "CERT-FR"

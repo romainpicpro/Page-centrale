@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ONGLETS = ("tech", "invest", "sport")
+NIVEAUX = ("normale", "importante", "urgente")
 FOURNISSEURS = {"gemini": "GEMINI_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
 
@@ -22,6 +23,7 @@ class Source:
     nom: str
     onglet: str
     url: str
+    importance_min: str = "normale"  # ex. "importante" pour les alertes du CERT-FR
 
 
 @dataclass(frozen=True)
@@ -76,7 +78,11 @@ def charger_sources(chemin: Path) -> list[Source]:
                                  "Mets tech, invest ou sport.")
         if not str(s.get("url", "")).startswith(("http://", "https://")):
             raise ConfigInvalide(f"Source « {nom} » : l'adresse doit commencer par https://")
-        sources.append(Source(nom, s["onglet"], s["url"]))
+        imp = s.get("importance_min", "normale")
+        if imp not in NIVEAUX:
+            raise ConfigInvalide(f"Source « {nom} » : importance_min = \"{imp}\" n'existe pas. "
+                                 "Mets normale, importante ou urgente.")
+        sources.append(Source(nom, s["onglet"], s["url"], imp))
     if not sources:
         raise ConfigInvalide(f"Aucune source dans {chemin.name}.")
     return sources

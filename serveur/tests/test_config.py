@@ -20,6 +20,12 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(charger_sources(p), [Source("A", "tech", "https://a/rss"),
                                               Source("B", "sport", "https://b/rss")])
 
+    def test_importance_min(self):
+        p = fichier('[[source]]\nnom="A"\nonglet="tech"\nurl="https://a"\nimportance_min="importante"\n')
+        self.assertEqual(charger_sources(p)[0].importance_min, "importante")
+        with self.assertRaises(ConfigInvalide):
+            charger_sources(fichier('[[source]]\nnom="A"\nonglet="tech"\nurl="https://a"\nimportance_min="max"\n'))
+
     def test_onglet_inconnu_refuse(self):
         p = fichier('[[source]]\nnom="Foot Mag"\nonglet="foot"\nurl="https://a"\n')
         with self.assertRaises(ConfigInvalide) as e:

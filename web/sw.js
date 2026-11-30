@@ -5,7 +5,7 @@ const DONNEES = 'centrale-donnees'; // les actus gardées hors ligne survivent a
 const COQUILLE = [
   './', 'index.html', 'style.css', 'manifest.json',
   'js/theme-init.js', 'js/app.js', 'js/dom.js', 'js/memoire.js', 'js/temps.js', 'js/ressort.js', 'js/feuille.js',
-  'js/actus.js', 'js/raccourcis.js', 'js/finances.js',
+  'js/actus.js', 'js/importance.js', 'js/raccourcis.js', 'js/finances.js',
   'icones/icone-192.png', 'icones/icone-512.png',
 ];
 

@@ -13,7 +13,14 @@ from .images import enregistrer_image, purger_images
 from .ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
 from .stockage import charger_archive, ecrire_json_atomique, purger
 
-CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "condense")
+CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "importance", "condense")
+NIVEAUX = ("normale", "importante", "urgente")
+
+
+def importance(a: dict) -> str:
+    ia = (a.get("condense") or {}).get("importance", "normale")
+    mini = a.get("importance_min", "normale")
+    return max(ia, mini, key=lambda n: NIVEAUX.index(n) if n in NIVEAUX else 0)
 MAX_IMAGES_PAR_PASSAGE = 60
 PAUSE_ENTRE_APPELS = 4  # secondes : reste sous la limite de 15 appels/minute de Gemini gratuit
 MAX_CONDENSES_PAR_PASSAGE = 40  # ~7 min au maximum : le passage finit toujours avant la limite de 15 min
@@ -60,6 +67,7 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
             d["image_source"] = d.pop("image")  # adresse d'origine : reste privée
             d["image"] = None                   # chemin local, une fois téléchargée
             d["condense"] = None
+            d["importance_min"] = source.importance_min
             actus.append(d)
             connus.add(a.id)
             recents.append(a.titre)
@@ -75,7 +83,7 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
         ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais})
         ecrire_json_atomique(reglages.sortie, {
             "genere_le": maintenant.isoformat(),
-            "actus": [{k: a.get(k) for k in CHAMPS_PUBLICS} for a in actus]})
+            "actus": [{**{k: a.get(k) for k in CHAMPS_PUBLICS}, "importance": importance(a)} for a in actus]})
 
     dossier_images = reglages.sortie.parent / "img"
 
