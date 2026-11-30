@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from actus.config import Source
-from actus.flux import analyser_flux, image_page, texte_article, trouver_flux
+from actus.flux import analyser_flux, icones_site, image_page, texte_article, trouver_flux
 from actus.images import type_image
 
 EX = Path(__file__).parent / "exemples"
@@ -74,10 +74,17 @@ class TestFlux(unittest.TestCase):
         self.assertEqual(image_page(page), "https://i/og.jpg?a=1&b=2")
         self.assertEqual(image_page(b"<p>rien</p>"), "")
 
+    def test_icones_site_meilleure_d_abord(self):
+        page = (b'<link rel="icon" href="/fav-16.png" sizes="16x16"><link rel="icon" type="image/svg+xml" href="/i.svg">'
+                b'<link rel="apple-touch-icon" href="https://cdn.x/apple.png"><link rel="icon" sizes="192x192" href="/i192.png">')
+        self.assertEqual(icones_site(page, "https://x.fr/"),
+                         ["https://cdn.x/apple.png", "https://x.fr/i192.png", "https://x.fr/fav-16.png", "https://x.fr/favicon.ico"])
+
     def test_type_image_par_les_octets(self):
         self.assertEqual(type_image(b"\xff\xd8\xff\xe0..."), "jpg")
         self.assertEqual(type_image(b"\x89PNG\r\n\x1a\n..."), "png")
         self.assertEqual(type_image(b"RIFF1234WEBPVP8 "), "webp")
+        self.assertEqual(type_image(b"\x00\x00\x01\x00rest"), "ico")
         self.assertIsNone(type_image(b"<html><script>"))
 
     def test_texte_article_ignore_script_et_nav(self):

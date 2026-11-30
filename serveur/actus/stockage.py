@@ -30,12 +30,13 @@ def ecrire_json_atomique(chemin: Path, data) -> None:
 
 
 def charger_archive(chemin: Path) -> dict:
-    vide = {"actus": [], "essais": {}}
+    vide = {"actus": [], "essais": {}, "logos": {}}
     try:
         data = json.loads(Path(chemin).read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("actus"), list):
             raise ValueError("format inattendu")
         data.setdefault("essais", {})
+        data.setdefault("logos", {})
         return data
     except FileNotFoundError:
         return vide

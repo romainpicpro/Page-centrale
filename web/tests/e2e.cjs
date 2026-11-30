@@ -11,6 +11,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const serveur = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/centrale\/?/, '/');
+  if (p.startsWith('/data/logos/')) {
+    const f = path.join(__dirname, 'exemples/logos', path.basename(p));
+    if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/png' }); return fs.createReadStream(f).pipe(res);
+  }
   if (p.startsWith('/data/img/')) {
     const f = path.join(__dirname, 'exemples/img', path.basename(p));
     if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
@@ -38,7 +43,7 @@ cas('image_cassee_visuel_de_secours et image_externe_ignoree', async (p, recharg
   await recharger();
   await p.waitForTimeout(500);
   assert.equal(await p.locator('#feed [data-id="x2"] .visuel.secours').count(), 1);
-  assert.equal(await p.locator('#feed [data-id="x3"] img').count(), 0);
+  assert.equal(await p.locator('#feed [data-id="x3"] .visuel').count(), 0);  // pas de vignette sans vraie photo
   assert.equal(await p.locator('#feed img[src^="http"]').count(), 0);
 });
 
@@ -62,10 +67,16 @@ cas('niveaux : urgent, important, pour toi, filtre essentiel', async (p) => {
   assert.equal(await p.locator('.tab[data-onglet="tech"] .tab-alerte').count(), 0);
 });
 
+cas('logo_de_la_source_affiche', async (p) => {
+  await p.waitForSelector('#feed [data-id="x2"]');
+  assert.equal(await p.getAttribute('#feed [data-id="x2"] .logo-source', 'src'), 'data/logos/itc.png');
+  assert.equal(await p.locator('#feed [data-id="x4"].sans-photo').count(), 1);
+});
+
 cas('titre_malveillant_affiche_en_texte', async (p) => {
   await p.waitForSelector('.article-row');
   assert.notEqual(await p.title(), 'PIRATE');
-  assert.equal(await p.locator('#feed [data-id="x4"] img').count(), 0);
+  assert.equal(await p.locator('#feed [data-id="x4"] img:not(.logo-source)').count(), 0);
   assert.match(await p.textContent('#feed [data-id="x4"] .article-title'), /<img src=x onerror=/);
 });
 

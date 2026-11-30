@@ -8,12 +8,18 @@ from typing import Callable
 
 from .config import Reglages, Source
 from .doublons import est_doublon
-from .flux import Article, analyser_flux, image_page, telecharger as telecharger_web, texte_article
+import re
+from urllib.parse import urlsplit
+
+from .flux import Article, analyser_flux, icones_site, image_page, telecharger as telecharger_web, texte_article
 from .images import enregistrer_image, purger_images
 from .ia import ErreurTemporaire, QuotaAtteint, ReponseInvalide
 from .stockage import charger_archive, ecrire_json_atomique, purger
 
 CHAMPS_PUBLICS = ("id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "importance", "condense")
+MAX_PAGES_NOUVELLES = 40      # pages d'articles ouvertes pour trouver leur photo, par passage
+MAX_LOGOS_PAR_PASSAGE = 10
+JOURS_AVANT_NOUVEAU_LOGO = 30
 NIVEAUX = ("normale", "importante", "urgente")
 
 
@@ -24,6 +30,13 @@ def importance(a: dict) -> str:
 MAX_IMAGES_PAR_PASSAGE = 60
 PAUSE_ENTRE_APPELS = 4  # secondes : reste sous la limite de 15 appels/minute de Gemini gratuit
 MAX_CONDENSES_PAR_PASSAGE = 40  # ~7 min au maximum : le passage finit toujours avant la limite de 15 min
+
+
+def hote(lien: str) -> str:
+    try:
+        return urlsplit(lien).netloc.lower()
+    except ValueError:
+        return ""
 
 
 @dataclass
@@ -40,6 +53,16 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
              pause: Callable = time.sleep) -> Bilan:
     bilan = Bilan()
     archive = charger_archive(reglages.archive)
+    logos: dict = archive["logos"]
+    pages: dict = {}
+    debut = time.monotonic()
+    BUDGET_PHOTOS = 240  # secondes au maximum pour chercher les photos : le passage reste court
+
+    def page_de(a) -> bytes:
+        """La page de l'article, téléchargée une seule fois par passage."""
+        if a["id"] not in pages:
+            pages[a["id"]] = telecharger(a["lien"], 10)
+        return pages[a["id"]]
     actus = purger(archive["actus"], maintenant, reglages.jours_conservation)
     essais: dict = archive["essais"]
     connus = {a["id"] for a in actus}
@@ -80,10 +103,11 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
         for k in [k for k in essais if k not in ids]:
             del essais[k]
         bilan.en_attente = sum(a["condense"] is None for a in actus)
-        ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais})
+        ecrire_json_atomique(reglages.archive, {"actus": actus, "essais": essais, "logos": logos})
         ecrire_json_atomique(reglages.sortie, {
             "genere_le": maintenant.isoformat(),
-            "actus": [{**{k: a.get(k) for k in CHAMPS_PUBLICS}, "importance": importance(a)} for a in actus]})
+            "actus": [{**{k: a.get(k) for k in CHAMPS_PUBLICS}, "importance": importance(a),
+                       "logo": (logos.get(hote(a["lien"])) or {}).get("fichier")} for a in actus]})
 
     dossier_images = reglages.sortie.parent / "img"
 
@@ -102,9 +126,53 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
                 a["image_essais"] = a.get("image_essais", 0) + 1
             faites += 1
 
-    # Les nouvelles actus s'affichent tout de suite, avec leurs images, même avant leurs condensés
+    def chercher_photos(limite: int):
+        """Actus sans photo dans le flux : on regarde l'image de partage de leur page (og:image)."""
+        cherchees = 0
+        for a in actus:
+            if cherchees >= limite or time.monotonic() - debut > BUDGET_PHOTOS:
+                break
+            if a.get("image_source") or a.get("image_cherchee"):
+                continue
+            a["image_cherchee"] = True
+            cherchees += 1
+            try:
+                a["image_source"] = image_page(page_de(a))
+            except Exception:
+                pass
+
+    def telecharger_logos():
+        dossier_logos = reglages.sortie.parent / "logos"
+        faits = 0
+        for h in sorted({hote(a["lien"]) for a in actus}):
+            if faits >= MAX_LOGOS_PAR_PASSAGE:
+                break
+            info = logos.get(h) or {}
+            recent = info.get("date") and maintenant - datetime.fromisoformat(info["date"]) < timedelta(days=JOURS_AVANT_NOUVEAU_LOGO)
+            if not h or (recent and (info.get("fichier") or info.get("essais", 0) >= 3)):
+                continue
+            faits += 1
+            fichier = None
+            try:
+                accueil = f"https://{h}/"
+                for url in icones_site(telecharger(accueil, 10), accueil)[:4]:
+                    try:
+                        fichier = enregistrer_image(url, re.sub(r"[^a-z0-9.-]", "", h.lower()), dossier_logos,
+                                                    telecharger, taille_min=100)
+                    except Exception:
+                        fichier = None
+                    if fichier:
+                        break
+            except Exception:
+                pass
+            logos[h] = {"fichier": fichier or info.get("fichier"), "date": maintenant.isoformat(),
+                        "essais": 0 if fichier else info.get("essais", 0) + 1}
+
+    # Les nouvelles actus s'affichent tout de suite, avec leur photo et le logo du site
     actus.sort(key=lambda a: a["date"], reverse=True)
+    chercher_photos(MAX_PAGES_NOUVELLES)
     telecharger_images()
+    telecharger_logos()
     enregistrer()
 
     # 2. Condensés manquants (les plus récents d'abord)
@@ -116,7 +184,7 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
             if i:
                 pause(PAUSE_ENTRE_APPELS)
             try:
-                page = telecharger(a["lien"])
+                page = page_de(a)
                 texte = texte_article(page)
                 a["image_cherchee"] = True
                 if not a.get("image_source"):
@@ -141,19 +209,8 @@ def executer(reglages: Reglages, sources: list[Source], resumeur: Callable | Non
                 essais[a["id"]] = essais.get(a["id"], 0) + 1
                 bilan.erreurs.append(f"Condensé raté pour « {a['titre'][:60]} » : {e}")
 
-    # 3. Rattrapage : actus déjà résumées sans image → on cherche l'image de leur page
-    cherchees = 0
-    for a in actus:
-        if cherchees >= 30:
-            break
-        if a.get("image_source") or a.get("image_cherchee"):
-            continue
-        a["image_cherchee"] = True
-        cherchees += 1
-        try:
-            a["image_source"] = image_page(telecharger(a["lien"]))
-        except Exception:
-            pass
+    # 3. Rattrapage : les autres actus sans photo
+    chercher_photos(60)
 
     # 4. Images trouvées dans les pages des articles, puis enregistrement final
     telecharger_images()

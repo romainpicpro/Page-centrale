@@ -23,12 +23,12 @@ class TestStockage(unittest.TestCase):
         self.assertEqual([f.name for f in p.parent.iterdir()], ["actus.json"])
 
     def test_archive_absente(self):
-        self.assertEqual(charger_archive(self.dossier / "rien.json"), {"actus": [], "essais": {}})
+        self.assertEqual(charger_archive(self.dossier / "rien.json"), {"actus": [], "essais": {}, "logos": {}})
 
     def test_archive_corrompue_mise_de_cote(self):
         p = self.dossier / "archive.json"
         p.write_text("{cassé")
-        self.assertEqual(charger_archive(p), {"actus": [], "essais": {}})
+        self.assertEqual(charger_archive(p), {"actus": [], "essais": {}, "logos": {}})
         self.assertTrue((self.dossier / "archive.json.corrompu").exists())
 
     def test_purge_14_jours(self):

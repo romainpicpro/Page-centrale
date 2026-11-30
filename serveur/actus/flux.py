@@ -246,3 +246,44 @@ def trouver_flux(page_html: bytes, adresse_page: str) -> list[tuple[str, str]]:
             vus.add(url)
             resultat.append((titre.strip(), url))
     return resultat
+
+
+class _Icones(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.icones: list[tuple[int, str]] = []  # (priorité, href)
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "link":
+            return
+        a = dict(attrs)
+        rel = (a.get("rel") or "").lower()
+        href = a.get("href")
+        if not href:
+            return
+        if "apple-touch-icon" in rel:
+            self.icones.append((0, href))       # carrée, nette (180 px) : la meilleure
+        elif "icon" in rel.split():
+            taille = 0
+            m = re.search(r"(\d+)x\d+", a.get("sizes") or "")
+            if m:
+                taille = int(m.group(1))
+            if (a.get("type") or "").endswith("svg") or href.lower().split("?")[0].endswith(".svg"):
+                return                           # SVG ignoré : on ne garde que des images simples
+            self.icones.append((1 if taille >= 64 else 2, href))
+
+
+def icones_site(page_html: bytes, adresse_page: str) -> list[str]:
+    """Les icônes d'un site, de la plus nette à la moins nette, puis /favicon.ico en dernier recours."""
+    from urllib.parse import urljoin, urlsplit
+    p = _Icones()
+    p.feed(page_html[:300_000].decode("utf-8", errors="replace"))
+    urls = [urljoin(adresse_page, h) for _, h in sorted(p.icones, key=lambda x: x[0])]
+    u = urlsplit(adresse_page)
+    urls.append(f"{u.scheme}://{u.netloc}/favicon.ico")
+    vus, res = set(), []
+    for x in urls:
+        if x not in vus and x.startswith(("http://", "https://")):
+            vus.add(x)
+            res.append(x)
+    return res

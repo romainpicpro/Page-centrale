@@ -30,7 +30,8 @@
     "accroche": "Une faille déjà exploitée : à corriger tout de suite si tu touches à un Fortinet."
    },
    "image": "img/x1.jpg",
-   "importance": "urgente"
+   "importance": "urgente",
+   "logo": "logos/cert.png"
   },
   {
    "id": "x2",
@@ -52,7 +53,8 @@
     "accroche": "Ce qui change pour tes TP de virtualisation."
    },
    "image": "img/x2.jpg",
-   "importance": "normale"
+   "importance": "normale",
+   "logo": "logos/itc.png"
   },
   {
    "id": "x3",
@@ -64,7 +66,8 @@
    "extrait": "Selon une étude, 40 % des entreprises françaises…",
    "condense": null,
    "image": null,
-   "importance": "normale"
+   "importance": "normale",
+   "logo": "logos/lmi.png"
   },
   {
    "id": "x4",
@@ -85,7 +88,8 @@
     "lexique": []
    },
    "image": null,
-   "importance": "normale"
+   "importance": "normale",
+   "logo": "logos/cert.png"
   },
   {
    "id": "x5",
@@ -116,7 +120,8 @@
     "accroche": "Ton livret rapportera moins, mais ton PEA peut en profiter."
    },
    "image": "img/x5.jpg",
-   "importance": "importante"
+   "importance": "importante",
+   "logo": "logos/echos.png"
   },
   {
    "id": "x6",
@@ -138,7 +143,8 @@
     "accroche": "Le taux bouge, voici combien tu gagneras en plus ou en moins."
    },
    "image": null,
-   "importance": "normale"
+   "importance": "normale",
+   "logo": "logos/mv.png"
   },
   {
    "id": "x7",
@@ -160,7 +166,8 @@
     "accroche": "Deux soirées décisives pour les clubs français."
    },
    "image": "img/x7.jpg",
-   "importance": "normale"
+   "importance": "normale",
+   "logo": "logos/lequipe.png"
   }
  ]
 }

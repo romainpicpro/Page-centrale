@@ -224,6 +224,28 @@ class TestPipeline(unittest.TestCase):
         self.lancer(Web({"https://b/rss": flux("b", 1)}), None, [b])  # sans condensé
         self.assertEqual(self.sortie()["actus"][0]["importance"], "normale")
 
+    def test_logo_du_site_une_fois_par_site(self):
+        PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 300
+        web = Web({"https://a/rss": flux("a", 3),
+                   "https://a/": b'<link rel="apple-touch-icon" href="/apple.png"><link rel="icon" href="/f.svg">',
+                   "https://a/apple.png": PNG})
+        self.lancer(web, Resumeur())
+        self.assertEqual({x["logo"] for x in self.sortie()["actus"]}, {"logos/a.png"})
+        self.assertTrue((self.reg.sortie.parent / "logos" / "a.png").exists())
+        self.lancer(web, Resumeur())
+        self.assertEqual(web.demandes.count("https://a/"), 1)  # gardé 30 jours
+
+    def test_logo_introuvable_pas_bloquant(self):
+        web = Web({"https://a/rss": flux("a", 1), "https://a/": OSError("refusé")})
+        self.lancer(web, Resumeur())
+        self.assertIsNone(self.sortie()["actus"][0]["logo"])
+        self.assertTrue(self.sortie()["actus"][0]["condense"])
+
+    def test_page_article_ouverte_une_seule_fois(self):
+        web = Web({"https://a/rss": flux("a", 1)})
+        self.lancer(web, Resumeur())
+        self.assertEqual(web.demandes.count("https://a/0"), 1)  # photo + condensé : un seul téléchargement
+
     def test_sortie_triee_et_conforme(self):
         self.lancer(Web({"https://a/rss": flux("a", 3), "https://b/rss": flux("b", 3)}),
                     Resumeur(), [self.srcA, self.srcB])
@@ -232,8 +254,9 @@ class TestPipeline(unittest.TestCase):
         dates = [a["date"] for a in s["actus"]]
         self.assertEqual(dates, sorted(dates, reverse=True))
         self.assertEqual(set(s["actus"][0]),
-                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "importance", "condense"})
-        self.assertNotIn("image_source", json.dumps(s))  # l'adresse d'origine reste privée
+                         {"id", "onglet", "source", "titre", "lien", "date", "extrait", "image", "importance", "logo", "condense"})
+        self.assertNotIn("image_source", json.dumps(s))
+        self.assertIn("logo", s["actus"][0])  # l'adresse d'origine reste privée
 
 
 if __name__ == "__main__":

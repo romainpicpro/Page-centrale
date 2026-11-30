@@ -71,6 +71,16 @@ function rendreOnglets() {
 
 // ── Fil ──
 const IMAGE_LOCALE = /^img\/[A-Za-z0-9_-]+\.(jpg|png|webp|gif)$/;
+const LOGO_LOCAL = /^logos\/[a-z0-9.-]+\.(png|ico|jpg|webp|gif)$/;
+const aUneImage = (a) => !!a.image && IMAGE_LOCALE.test(a.image);
+
+/** Petit logo du site (servi par le serveur), ou rien. */
+function logoSource(a, classe = 'logo-source') {
+  if (!a.logo || !LOGO_LOCAL.test(a.logo)) return null;
+  const img = el('img', { class: classe, src: `data/${a.logo}`, alt: '', loading: 'lazy', decoding: 'async' });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  return img;
+}
 
 function initiales(source) {
   return String(source).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean)
@@ -80,8 +90,8 @@ function initiales(source) {
 /** L'image de l'actu (servie par le serveur), ou un visuel coloré de secours. */
 function visuel(a, classe) {
   const secours = () => el('span', { class: `visuel secours onglet-${a.onglet} ${classe}`, 'aria-hidden': 'true' },
-    el('span', { class: 'visuel-initiales' }, initiales(a.source)));
-  if (!a.image || !IMAGE_LOCALE.test(a.image)) return secours();
+    logoSource(a, 'logo-grand') || el('span', { class: 'visuel-initiales' }, initiales(a.source)));
+  if (!aUneImage(a)) return secours();
   const cadre = el('span', { class: `visuel ${classe}`, 'aria-hidden': 'true' });
   const img = el('img', { src: `data/${a.image}`, alt: '', loading: 'lazy', decoding: 'async' });
   img.addEventListener('error', () => cadre.replaceWith(secours()), { once: true });
@@ -113,7 +123,7 @@ function badges(a) {
 function meta(a, lu) {
   return el('span', { class: 'article-meta' },
     lu ? null : el('span', { class: 'unread-dot', 'aria-label': 'Pas encore lu' }),
-    el('span', { class: 'article-source' }, a.source),
+    el('span', { class: 'article-source' }, logoSource(a), a.source),
     el('span', {}, ilYA(a.date)),
     a.condense?.bts ? el('span', { class: 'bts-tag' }, 'BTS SIO') : null);
 }
@@ -135,15 +145,16 @@ function carteUne(a) {
 function ligne(a) {
   const lu = lus.has(a.id);
   const texte = accroche(a);
-  return el('article', { class: `article-row niveau-${niveau(a, sujets)}${lu ? ' read' : ''}`, dataset: { id: a.id } },
+  const photo = aUneImage(a);
+  return el('article', { class: `article-row niveau-${niveau(a, sujets)}${lu ? ' read' : ''}${photo ? '' : ' sans-photo'}`, dataset: { id: a.id } },
     el('button', { class: 'article-main', type: 'button', onclick: () => ouvrirActu(a) },
       el('span', { class: 'article-texte' },
         badges(a).some(Boolean) ? el('span', { class: 'badges' }, badges(a)) : null,
         meta(a, lu),
         el('span', { class: 'article-title' }, a.titre),
         texte ? el('span', { class: 'accroche' }, texte) : null),
-      visuel(a, 'visuel-vignette')),
-    boutonFavori(a, 'sur-vignette'));
+      photo ? visuel(a, 'visuel-vignette') : null),
+    boutonFavori(a, photo ? 'sur-vignette' : 'en-ligne'));
 }
 
 /** « Aujourd'hui », « Hier », « Plus tôt » (heure locale). */
@@ -160,8 +171,8 @@ function filAvecUne(l) {
   // sinon l'actu la plus récente qui a une image (parmi les 6 premières), sinon la première
   const recentes = l.slice(0, 15);
   const une = recentes.find((a) => !lus.has(a.id) && niveau(a, sujets) === 'urgente')
-    || recentes.find((a) => !lus.has(a.id) && a.image && niveau(a, sujets) === 'importante')
-    || l.slice(0, 6).find((a) => a.image) || l[0];
+    || recentes.find((a) => !lus.has(a.id) && aUneImage(a) && niveau(a, sujets) === 'importante')
+    || l.slice(0, 8).find(aUneImage) || l[0];
   const reste = l.filter((a) => a !== une);
   const blocs = [carteUne(une)];
   let jourCourant = null;
@@ -288,8 +299,8 @@ export function ouvrirActu(a) {
     puces = (c?.lexique ?? []).map((e) => el('button', { class: 'chip', type: 'button', onclick: () => montrer(e) }, e.mot));
 
     vider(zone,
-      a.image && IMAGE_LOCALE.test(a.image) ? visuel(a, 'visuel-feuille') : null,
-      el('p', { class: 'drawer-meta' }, `${a.source} · ${ilYA(a.date)}`,
+      aUneImage(a) ? visuel(a, 'visuel-feuille') : null,
+      el('p', { class: 'drawer-meta' }, logoSource(a), `${a.source} · ${ilYA(a.date)}`,
         c?.bts ? el('span', { class: 'bts-tag' }, 'BTS SIO') : null),
       el('h2', { class: 'drawer-title' }, a.titre),
       c?.accroche ? el('p', { class: 'drawer-accroche' }, c.accroche) : null,

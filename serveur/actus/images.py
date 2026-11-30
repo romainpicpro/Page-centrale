@@ -20,17 +20,22 @@ def type_image(data: bytes) -> str | None:
         return "webp"
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return "gif"
+    if data[:4] == b"\x00\x00\x01\x00":
+        return "ico"
     return None
 
 
-def enregistrer_image(url: str, ident: str, dossier: Path, telecharger: Callable) -> str | None:
-    """Télécharge l'image et renvoie son chemin public ("img/<id>.jpg"), ou None si elle ne convient pas."""
+def enregistrer_image(url: str, ident: str, dossier: Path, telecharger: Callable,
+                      taille_min: int = 500) -> str | None:
+    """Télécharge l'image et renvoie son chemin public ("<dossier>/<id>.jpg"), ou None si elle ne convient pas."""
     if not url.startswith(("http://", "https://")):
         return None
     data = telecharger(url)
     ext = type_image(data)
-    if not ext or len(data) > TAILLE_MAX_IMAGE or len(data) < 500:
+    if not ext or len(data) > TAILLE_MAX_IMAGE or len(data) < taille_min:
         return None
+    if ext == "ico" and dossier.name == "img":
+        return None  # une icône n'est pas une photo d'article
     dossier.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".tmp-")
     try:
@@ -41,7 +46,7 @@ def enregistrer_image(url: str, ident: str, dossier: Path, telecharger: Callable
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
-    return f"img/{ident}.{ext}"
+    return f"{dossier.name}/{ident}.{ext}"
 
 
 def purger_images(dossier: Path, ids_gardes: set[str]) -> int:
