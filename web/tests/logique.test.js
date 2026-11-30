@@ -5,12 +5,12 @@ import { appliquerRemiseAZero } from '../js/finances.js';
 
 const R = [
   { id: '1', nom: 'GitHub', url: 'https://github.com', groupe: 'Travail', utilisations: 1, ordre: 0 },
-  { id: '2', nom: 'BoursoBank', url: 'https://boursobank.com', groupe: 'Argent', utilisations: 0, ordre: 1 },
-  { id: '3', nom: 'Hello bank! Bourse', url: 'https://hellobank.fr', groupe: 'Argent', utilisations: 5, ordre: 2 },
+  { id: '2', nom: 'Boulanger', url: 'https://boulanger.com', groupe: 'Argent', utilisations: 0, ordre: 1 },
+  { id: '3', nom: 'Ma Bourse en ligne', url: 'https://exemple.fr', groupe: 'Argent', utilisations: 5, ordre: 2 },
   { id: '4', nom: 'École numérique', url: 'https://ent.fr', groupe: 'École', utilisations: 0, ordre: 3 },
 ];
 
-test('bou_trouve_boursobank (commence par, avant contient)', () => {
+test('bou_trouve_le_nom_qui_commence_par_bou (commence par, avant contient)', () => {
   assert.deepEqual(filtrer(R, 'bou').map((r) => r.id), ['2', '3']);
 });
 
@@ -24,7 +24,7 @@ test('plus_utilises_en_premier, groupes dans l’ordre', () => {
 });
 
 test('url_sans_https_completee et url_javascript_refusee', () => {
-  assert.equal(normaliserUrl('boursobank.com'), 'https://boursobank.com/');
+  assert.equal(normaliserUrl('boulanger.com'), 'https://boulanger.com/');
   assert.equal(normaliserUrl(' https://a.fr/x '), 'https://a.fr/x');
   assert.equal(normaliserUrl('http://192.168.1.10:8006'), 'http://192.168.1.10:8006/');
   assert.equal(normaliserUrl('javascript:alert(1)'), null);

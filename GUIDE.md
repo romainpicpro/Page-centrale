@@ -109,7 +109,7 @@ Tes raccourcis, tes tâches du mois et tes dates clés sont dans le fichier **`r
 
 - **Actus** : touche une actu pour lire son condensé. Sur le téléphone, fais glisser le condensé vers le bas (ou bouton retour) pour le fermer. Les mots soulignés en orange sont expliqués quand tu les touches. ☆ = garder en favori (même après 14 jours).
 - **La pastille à côté de l'heure** est verte quand les actus sont à jour, orange si le serveur n'a rien mis à jour depuis plus de 2 h.
-- **Raccourcis** : tape les premières lettres (« bou » → BoursoBank), Entrée ouvre le premier. Sur PC, la touche **/** va directement à la recherche. **Modifier** pour ajouter, renommer, changer de groupe ou supprimer. Dans chaque groupe, ceux que tu utilises le plus remontent tout seuls.
+- **Raccourcis** : tape les premières lettres (« git » → GitHub), Entrée ouvre le premier. Sur PC, la touche **/** va directement à la recherche. **Modifier** pour ajouter, renommer, changer de groupe ou supprimer. Dans chaque groupe, ceux que tu utilises le plus remontent tout seuls.
 - **Finances** : coche au fur et à mesure. Tout se décoche **automatiquement le 1er du mois**. Le chiffre orange sur « Finances » = tâches qu'il te reste.
 - Une suppression ou « Tout lire » par erreur ? Touche **Annuler** dans le bandeau qui apparaît en bas (5 secondes).
 
@@ -178,13 +178,13 @@ Si rien de tout ça ne marche : copie ce qu'affiche `./installation/verifier.sh`
 
 ---
 
-## 10. Avant le déménagement du 20 décembre ⚠️
+## 10. Si le serveur change de connexion Internet ⚠️
 
-Si le serveur part avec toi à Montreuil, vérifie **avant** le 20 décembre :
+Avant de déplacer le serveur (déménagement, nouvelle box), vérifie :
 
-1. **La box de la résidence permet-elle d'ouvrir les ports 80 et 443 ?** (redirection de ports vers ton serveur). Demande à la résidence ou regarde l'interface de la box.
-2. **As-tu une adresse IP publique à toi ?** Certaines connexions de résidence partagent une adresse entre plusieurs personnes : dans ce cas, aucune redirection ne marche.
-3. **Le port 80 sert aussi à renouveler tes certificats https.** Les tiens expirent le **22 janvier 2027** : s'ils ne peuvent pas se renouveler, **tout ton site** (pas seulement la page centrale) affichera une alerte de sécurité.
+1. **La nouvelle box permet-elle d'ouvrir les ports 80 et 443 ?** (redirection de ports vers ton serveur)
+2. **As-tu une adresse IP publique à toi ?** Certaines connexions partagent une adresse entre plusieurs abonnés : dans ce cas, aucune redirection ne marche.
+3. **Le port 80 sert aussi à renouveler tes certificats https.** S'ils ne peuvent plus se renouveler, **tout ton site** (pas seulement la page centrale) affichera une alerte de sécurité à leur expiration.
 
 Si la réponse est non à 1 ou 2 : il faudra un **tunnel** (par exemple Cloudflare Tunnel), qui rend le site accessible sans ouvrir de ports et gère aussi le https. C'est une installation à faire **avec Claude dans une séance à part**. En attendant, la page reste utilisable sur le wifi de la maison.
 

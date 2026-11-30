@@ -15,7 +15,6 @@ Ma page d'accueil perso, installable comme une appli (PWA) sur téléphone et PC
 | `serveur/` | Programme Python (bibliothèque standard uniquement) lancé toutes les heures : flux RSS → condensés IA → `actus.json` |
 | `web/` | La page (HTML, CSS, JavaScript sans outil de build) |
 | `installation/` | Installeur, vérification, tâche planifiée systemd, réglage Nginx |
-| `docs/` | Spec et plan d'implémentation |
 
 Rien de personnel dans ce dépôt : la clé de l'IA reste sur le serveur, les réglages perso restent dans le navigateur.
 

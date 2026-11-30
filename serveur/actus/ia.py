@@ -13,7 +13,7 @@ from .flux import Article
 MAX_TEXTE = 8000
 
 CONSIGNE = """Tu écris des condensés d'actualité pour Romain, étudiant en BTS SIO option SISR \
-(réseaux, systèmes, cybersécurité) qui débute en bourse avec un PEA.
+(réseaux, systèmes, cybersécurité) qui débute en bourse (actions, ETF, PEA).
 
 Réponds UNIQUEMENT avec un objet JSON de cette forme :
 {"points": ["…", "…", "…"], "bts": true ou false, "lien_bts": "…" ou null,

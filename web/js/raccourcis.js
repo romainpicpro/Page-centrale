@@ -27,7 +27,7 @@ export function trier(raccourcis) {
     || (b.utilisations || 0) - (a.utilisations || 0) || (a.ordre || 0) - (b.ordre || 0));
 }
 
-/** Complète « boursobank.com » en https://…, refuse javascript:, data:, etc. */
+/** Complète « exemple.fr » en https://…, refuse javascript:, data:, etc. */
 export function normaliserUrl(saisie) {
   let t = String(saisie || '').trim();
   if (!t) return null;
@@ -59,7 +59,7 @@ export async function monterRaccourcis() {
   function formulaire(existant) {
     ouvrir((zone) => {
       const nom = el('input', { id: 'f-nom', name: 'nom', required: true, autocomplete: 'off', value: existant?.nom ?? '', autofocus: true });
-      const url = el('input', { id: 'f-url', name: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'boursobank.com', value: existant?.url ?? '' });
+      const url = el('input', { id: 'f-url', name: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'exemple.fr', value: existant?.url ?? '' });
       const groupe = el('select', { id: 'f-groupe', name: 'groupe' },
         GROUPES.map((g) => el('option', { value: g, selected: g === (existant?.groupe ?? 'Perso') }, g)));
       const erreur = el('p', { class: 'champ-erreur', 'aria-live': 'polite' });
@@ -69,7 +69,7 @@ export async function monterRaccourcis() {
           e.preventDefault();
           const adresse = normaliserUrl(url.value);
           if (!nom.value.trim()) { erreur.textContent = 'Donne un nom au raccourci.'; nom.focus(); return; }
-          if (!adresse) { erreur.textContent = 'Cette adresse ne marche pas. Exemple : boursobank.com'; url.focus(); return; }
+          if (!adresse) { erreur.textContent = 'Cette adresse ne marche pas. Exemple : github.com'; url.focus(); return; }
           const l = charger();
           if (existant) {
             sauver(l.map((x) => (x.id === existant.id ? { ...x, nom: nom.value.trim(), url: adresse, groupe: groupe.value } : x)));

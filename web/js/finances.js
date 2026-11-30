@@ -31,7 +31,7 @@ export async function monterFinances() {
     const estDate = type === 'date';
     ouvrir((zone) => {
       const texte = el('input', { id: 'f-texte', required: true, autocomplete: 'off', value: existant?.texte ?? '', autofocus: true,
-        placeholder: estDate ? 'Offre Hello bank!' : 'Plan d’épargne PEA passé' });
+        placeholder: estDate ? 'Fin d’une offre' : 'Virement d’épargne fait' });
       const quand = estDate ? el('input', { id: 'f-date', type: 'date', required: true, value: existant?.date ?? '' }) : null;
       const erreur = el('p', { class: 'champ-erreur', 'aria-live': 'polite' });
       vider(zone, el('form', {

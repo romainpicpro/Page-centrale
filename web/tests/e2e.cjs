@@ -114,12 +114,12 @@ cas('raccourci : ajouter, chercher, url_javascript_refusee, supprimer puis annul
   await p.fill('#f-url', 'javascript:alert(1)');
   await p.click('.formulaire button[type=submit]');
   assert.match(await p.textContent('.champ-erreur'), /ne marche pas/);
-  await p.fill('#f-nom', 'BoursoBank');
-  await p.fill('#f-url', 'boursobank.com');
+  await p.fill('#f-nom', 'Boulanger');
+  await p.fill('#f-url', 'boulanger.com');
   await p.selectOption('#f-groupe', 'Argent');
   await p.click('.formulaire button[type=submit]');
   await p.waitForTimeout(700);
-  assert.equal(await p.getAttribute('a.shortcut-tile', 'href'), 'https://boursobank.com/');
+  assert.equal(await p.getAttribute('a.shortcut-tile', 'href'), 'https://boulanger.com/');
   await p.fill('#shortcut-search', 'bou');
   assert.equal(await p.locator('a.shortcut-tile').count(), 1);
   await p.fill('#shortcut-search', '');
