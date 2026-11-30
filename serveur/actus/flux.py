@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import html.entities
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -122,11 +123,27 @@ def _txt(el, chemin) -> str:
     return (x.text or "").strip() if x is not None and x.text else ""
 
 
+XML_ENTITES = {"amp", "lt", "gt", "quot", "apos"}
+
+
+def _entites_html_en_numeriques(xml: bytes) -> bytes:
+    """Certains flux utilisent des entités HTML (&nbsp; &eacute;…) interdites en XML : on les convertit."""
+    def remplacer(m):
+        nom = m.group(1).decode()
+        if nom in XML_ENTITES or nom not in html.entities.name2codepoint:
+            return m.group(0)
+        return f"&#{html.entities.name2codepoint[nom]};".encode()
+    return re.sub(rb"&([A-Za-z][A-Za-z0-9]*);", remplacer, xml)
+
+
 def analyser_flux(xml: bytes, source: Source) -> list[Article]:
     try:
         racine = ET.fromstring(xml)
-    except ET.ParseError as e:
-        raise ValueError(f"flux illisible : {e}") from None
+    except ET.ParseError:
+        try:
+            racine = ET.fromstring(_entites_html_en_numeriques(xml))
+        except ET.ParseError as e:
+            raise ValueError(f"flux illisible : {e}") from None
     articles = []
     if racine.tag == f"{ATOM}feed":
         for e in racine.iter(f"{ATOM}entry"):
@@ -152,4 +169,30 @@ def analyser_flux(xml: bytes, source: Source) -> list[Article]:
             id=hashlib.sha1(lien.encode()).hexdigest(),
             onglet=source.onglet, source=source.nom, titre=titre, lien=lien,
             date=_date(date), extrait=couper(texte_brut(resume), 300)))
+    return resultat
+
+
+class _LiensFlux(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.liens: list[tuple[str, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "link" and "alternate" in (a.get("rel") or "").lower() \
+                and (a.get("type") or "").lower() in ("application/rss+xml", "application/atom+xml") and a.get("href"):
+            self.liens.append((a.get("title") or "", a["href"]))
+
+
+def trouver_flux(page_html: bytes, adresse_page: str) -> list[tuple[str, str]]:
+    """Les flux RSS/Atom annoncés par une page web : [(titre, adresse complète)]."""
+    from urllib.parse import urljoin
+    p = _LiensFlux()
+    p.feed(page_html.decode("utf-8", errors="replace"))
+    vus, resultat = set(), []
+    for titre, href in p.liens:
+        url = urljoin(adresse_page, href)
+        if url not in vus:
+            vus.add(url)
+            resultat.append((titre.strip(), url))
     return resultat

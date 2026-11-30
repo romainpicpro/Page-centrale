@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from actus.config import Source
-from actus.flux import analyser_flux, texte_article
+from actus.flux import analyser_flux, texte_article, trouver_flux
 
 EX = Path(__file__).parent / "exemples"
 SRC = Source("Exemple", "tech", "https://exemple.fr/rss")
@@ -44,6 +44,18 @@ class TestFlux(unittest.TestCase):
     def test_article_sans_lien_ignore(self):
         x = b"<rss><channel><item><title>t</title></item></channel></rss>"
         self.assertEqual(analyser_flux(x, SRC), [])
+
+    def test_entites_html_acceptees(self):
+        x = (b"<rss><channel><item><title>CAC&nbsp;40 : l&eacute;g&egrave;re hausse &amp; plus</title>"
+             b"<link>https://z.fr/1</link></item></channel></rss>")
+        self.assertEqual(analyser_flux(x, SRC)[0].titre, "CAC 40 : légère hausse & plus")
+
+    def test_trouver_flux_annonces_par_une_page(self):
+        page = (b'<html><head><link rel="alternate" type="application/rss+xml" title="Actus" href="/rss/actus.xml">'
+                b'<link rel="stylesheet" href="s.css"><link rel="alternate" type="application/atom+xml" '
+                b'href="https://x.fr/atom"></head></html>')
+        self.assertEqual(trouver_flux(page, "https://x.fr/page"),
+                         [("Actus", "https://x.fr/rss/actus.xml"), ("", "https://x.fr/atom")])
 
     def test_texte_article_ignore_script_et_nav(self):
         t = texte_article((EX / "article.html").read_bytes())

@@ -5,6 +5,7 @@
     python3 centrale.py --verifier         vérifie que tout est bien réglé
     python3 centrale.py --tester-sources   teste chaque flux RSS de sources.toml
     python3 centrale.py --lister-modeles   liste les modèles Gemini « flash-lite » disponibles avec ta clé
+    python3 centrale.py --chercher-flux https://site.fr   trouve les flux RSS d'un site et les teste
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from actus.config import (CleManquante, ConfigInvalide, charger_reglages, charger_sources, lire_cle)
-from actus.flux import Article, analyser_flux, telecharger
+from actus.flux import Article, analyser_flux, telecharger, trouver_flux
 from actus.ia import QuotaAtteint, ReponseInvalide, creer_resumeur
 from actus.pipeline import executer
 
@@ -167,6 +168,38 @@ def lister_modeles() -> int:
     return 0
 
 
+def chercher_flux(adresse: str) -> int:
+    from actus.config import Source
+    if not adresse.startswith(("http://", "https://")):
+        adresse = "https://" + adresse
+    try:
+        page = telecharger(adresse)
+    except Exception as e:
+        probleme(f"impossible d'ouvrir {adresse} : {e}")
+        return 1
+    try:  # l'adresse est peut-être déjà un flux
+        n = len(analyser_flux(page, Source("test", "tech", adresse)))
+        if n:
+            ok(f"c'est déjà un flux : {n} articles  ({adresse})")
+            return 0
+    except ValueError:
+        pass
+    flux = trouver_flux(page, adresse)
+    if not flux:
+        probleme(f"aucun flux annoncé sur {adresse}",
+                 "essaie la page « RSS » du site, ou une page de rubrique (ex. /bourse/)")
+        return 1
+    print(f"Flux trouvés sur {adresse} :")
+    for titre, url in flux:
+        try:
+            n = len(analyser_flux(telecharger(url), Source("test", "tech", url)))
+            (ok if n else probleme)(f"{n} articles  {titre or '(sans titre)'}\n          {url}")
+        except Exception as e:
+            probleme(f"{titre or '(sans titre)'} : {e}\n          {url}", "pas utilisable")
+    print("Copie l'adresse qui te plaît dans sources.toml.")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Programme des condensés de la page centrale.")
     g = p.add_mutually_exclusive_group(required=True)
@@ -174,6 +207,7 @@ def main() -> int:
     g.add_argument("--verifier", action="store_true", help="vérifie les réglages, la clé et la dernière mise à jour")
     g.add_argument("--tester-sources", action="store_true", help="teste chaque flux de sources.toml")
     g.add_argument("--lister-modeles", action="store_true", help="liste les modèles Gemini disponibles")
+    g.add_argument("--chercher-flux", metavar="ADRESSE", help="trouve et teste les flux RSS d'un site")
     a = p.parse_args()
     if a.une_fois:
         return une_fois()
@@ -181,6 +215,8 @@ def main() -> int:
         return verifier()
     if a.lister_modeles:
         return lister_modeles()
+    if a.chercher_flux:
+        return chercher_flux(a.chercher_flux)
     return tester_sources()
 
 

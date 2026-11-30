@@ -123,7 +123,13 @@ Tes raccourcis, tes tâches du mois et tes dates clés sont dans le fichier **`r
 nano ~/centrale/sources.toml
 ```
 
-Copie un bloc `[[source]]` en entier, change le nom, l'onglet (`tech`, `invest` ou `sport`) et l'adresse du flux RSS. Enregistre avec **Ctrl+O**, Entrée, puis quitte avec **Ctrl+X**. Vérifie :
+Pour trouver l'adresse du flux RSS d'un site, laisse le programme chercher :
+
+```bash
+python3 ~/centrale/centrale.py --chercher-flux https://www.site.fr
+```
+
+Il liste les flux annoncés par le site et les teste. Copie ensuite un bloc `[[source]]` en entier, change le nom, l'onglet (`tech`, `invest` ou `sport`) et colle l'adresse du flux. Enregistre avec **Ctrl+O**, Entrée, puis quitte avec **Ctrl+X**. Vérifie :
 
 ```bash
 python3 ~/centrale/centrale.py --tester-sources
