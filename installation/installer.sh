@@ -120,7 +120,7 @@ cp "$DEPOT/installation/nginx-centrale.conf" "$SNIPPET"
 
 if [[ "$SANS_SYSTEME" != 1 ]]; then
   if nginx -t 2>/tmp/centrale-nginx.log; then
-    systemctl reload nginx
+    systemctl reload-or-restart nginx   # le démarre aussi s'il était arrêté
   else
     cp "$CONF_AVANT" "$CONF"
     if [[ -n "$ANCIEN_SNIPPET" ]]; then cp "$ANCIEN_SNIPPET" "$SNIPPET"; else rm -f "$SNIPPET"; fi
